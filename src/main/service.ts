@@ -2,6 +2,7 @@
 // confirmed drafts, reporting what changed (XP gained, level-ups, new titles).
 import type { DatabaseSync } from 'node:sqlite'
 import { buildCharacter, dayOf } from '@shared/character'
+import { buildHistory, type History } from '@shared/history'
 import type { Rules } from '@shared/rules'
 import type { ChangeReport, Character, Draft, Entry } from '@shared/types'
 import { Store } from './store'
@@ -35,6 +36,10 @@ export class LifeService {
       today: this.today(),
       demo: this.opts.demo
     })
+  }
+
+  history(): History {
+    return buildHistory(this.store.entries(), this.store.events(), this.rules(), this.today())
   }
 
   preview(draft: Draft): Draft {

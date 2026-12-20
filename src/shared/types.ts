@@ -70,6 +70,8 @@ export interface LevelUp {
   level: number
   day: string
   entryId: number
+  /** What caused it (the entry's summary). */
+  summary: string
 }
 
 export interface Character {

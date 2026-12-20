@@ -54,9 +54,10 @@ export function buildCharacter(entries: Entry[], events: XpEvent[], rules: Rules
     const before = levelFromXp(xp.get(e.stat)!, rules.leveling).level
     xp.set(e.stat, xp.get(e.stat)! + e.xp)
     const after = levelFromXp(xp.get(e.stat)!, rules.leveling).level
-    for (let l = before + 1; l <= after; l++) levelUps.push({ stat: e.stat, level: l, day: e.day, entryId: e.entryId })
+    const summary = live.get(e.entryId)?.summary ?? ''
+    for (let l = before + 1; l <= after; l++) levelUps.push({ stat: e.stat, level: l, day: e.day, entryId: e.entryId, summary })
     const c = characterLevel([...xp.values()], rules.leveling).level
-    for (let l = charLevel + 1; l <= c; l++) levelUps.push({ stat: 'CHAR', level: l, day: e.day, entryId: e.entryId })
+    for (let l = charLevel + 1; l <= c; l++) levelUps.push({ stat: 'CHAR', level: l, day: e.day, entryId: e.entryId, summary })
     charLevel = Math.max(charLevel, c)
   }
 

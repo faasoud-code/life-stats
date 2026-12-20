@@ -101,6 +101,7 @@ export function registerIpc(service: LifeService, deps: { keys: Keys; analyzer: 
 
   ipcMain.handle(IPC.getRules, () => service.rules())
   ipcMain.handle(IPC.getCharacter, () => service.character())
+  ipcMain.handle(IPC.getHistory, () => service.history())
   ipcMain.handle(IPC.listEntries, (_e, limit?: number, offset?: number) =>
     service.store.recent(Math.min(500, Number(limit) || 100), Math.max(0, Number(offset) || 0))
   )

@@ -5,6 +5,7 @@ import { IPC, type LifeApi } from '@shared/api'
 const api: LifeApi = {
   getCharacter: () => ipcRenderer.invoke(IPC.getCharacter),
   getRules: () => ipcRenderer.invoke(IPC.getRules),
+  getHistory: () => ipcRenderer.invoke(IPC.getHistory),
   listEntries: (limit, offset) => ipcRenderer.invoke(IPC.listEntries, limit, offset),
   previewDraft: (draft) => ipcRenderer.invoke(IPC.previewDraft, draft),
   commitDrafts: (drafts) => ipcRenderer.invoke(IPC.commitDrafts, drafts),

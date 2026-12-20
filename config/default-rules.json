@@ -1,14 +1,15 @@
 {
   "_readme": "Default stats and XP rules. On first start the app copies this to ~/life-stats-data/rules.json; edit THAT file (any key you leave out falls back to these defaults). See README → 'Changing stats and XP rules'.",
 
+  "_colors": "Default stat colors are a colorblind-checked palette (in this order). Any #rrggbb works.",
   "stats": [
-    { "id": "STR", "name": "Strength", "color": "#ff6b6b", "description": "Lifting volume, PRs, workout frequency" },
-    { "id": "END", "name": "Endurance", "color": "#ffa94d", "description": "Cardio, steps, active minutes" },
-    { "id": "VIT", "name": "Vitality", "color": "#69db7c", "description": "Sleep, nutrition, hydration, health habits" },
-    { "id": "INT", "name": "Intelligence", "color": "#4dabf7", "description": "Studying, reading, courses, learning new skills" },
-    { "id": "WIS", "name": "Wisdom", "color": "#b197fc", "description": "Reflection, journaling, meditation, good decisions" },
-    { "id": "CHA", "name": "Charisma", "color": "#f783ac", "description": "Social time, networking, public speaking, relationships" },
-    { "id": "DIS", "name": "Discipline", "color": "#ffd43b", "description": "Streaks, consistency, keeping commitments" }
+    { "id": "STR", "name": "Strength", "color": "#338ced", "description": "Lifting volume, PRs, workout frequency" },
+    { "id": "END", "name": "Endurance", "color": "#e76624", "description": "Cardio, steps, active minutes" },
+    { "id": "VIT", "name": "Vitality", "color": "#00a888", "description": "Sleep, nutrition, hydration, health habits" },
+    { "id": "INT", "name": "Intelligence", "color": "#d28e05", "description": "Studying, reading, courses, learning new skills" },
+    { "id": "WIS", "name": "Wisdom", "color": "#e24d8b", "description": "Reflection, journaling, meditation, good decisions" },
+    { "id": "CHA", "name": "Charisma", "color": "#0aac23", "description": "Social time, networking, public speaking, relationships" },
+    { "id": "DIS", "name": "Discipline", "color": "#9887ef", "description": "Streaks, consistency, keeping commitments" }
   ],
 
   "leveling": {

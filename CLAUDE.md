@@ -12,7 +12,8 @@ keep files small and well named, comment the "why".
 - `src/shared/` - types, the IPC contract (`api.ts`, add fields here first), pure logic:
   `leveling.ts` (XP curve: baseXp × L^exponent; character level = level of the average stat),
   `character.ts` (`buildCharacter()`: levels, streaks, achievements, level-ups, decay - all DERIVED from
-  entries + XP events every time, nothing cached), `look.ts` (look.json sanitizer).
+  entries + XP events every time, nothing cached; level-ups carry the causing entry's summary), `history.ts`
+  (`buildHistory()`: per-stat + character level over time, a point only on changed days), `look.ts`.
 - `src/shared/clamp.ts` - `clampChanges()`: THE XP referee (diminishing returns per activity per day, caps per
   stat/entry, per entry, per stat/day). Used for the preview AND again in `Store.save()` - always starting from
   `suggestedXp` (never re-clamp a clamped number). `Store.clampDrafts()` = batch preview (same-day drafts count
@@ -42,6 +43,9 @@ keep files small and well named, comment the "why".
   refuses to save without a keychain), `keys.ts` (test-then-save; window only sees saved + last 4 chars).
 - Every input becomes a `Draft` → `App.startReview()` (previewDraft) → `review/DraftReview.tsx` (edit/confirm)
   → `commitDrafts` → `review/ReportPopup.tsx` ("what changed"). `log/LogScreen.tsx` = history + undo/redo.
+- `history/` = HistoryScreen (range filter, character chart, small multiples on one shared scale, synced hover,
+  table view, level-up feed) + LevelChart (plain SVG step line, no chart library). Default stat colors are the
+  dataviz reference dark palette (validated on all three preset surfaces); colors go via `style`, not SVG attrs.
 - `src/renderer/src/` - `theme/presets.ts` is THE place for colors/fonts (3 presets as CSS variables:
   hud, fantasy, pixel); components use only `var(--...)`. `status/` (Stats Window), `settings/`, `components/`.
   Fonts are bundled via @fontsource (no network).
@@ -69,5 +73,5 @@ keep files small and well named, comment the "why".
 3. free-text updates through Claude (structured output, confirm/edit, clamped)  ← done (not yet tested with a real key)
 4. document uploads (PDF, images, CSV, text)  ← done
 5. Hevy sync (dedupe by workout id, bulk history import)  ← done (not yet tested with a real key)
-6. history: charts per stat + level-up feed
+6. history: charts per stat + level-up feed  ← done
 7. Settings (API keys encrypted via safeStorage in ~/life-stats-data/secrets) + first release

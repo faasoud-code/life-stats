@@ -122,6 +122,13 @@ and every stat change points back to the entry that caused it. Before anything i
 changes, and you can edit or remove them. The **Log** tab lists all entries. Click one to see why each stat
 went up. **Undo** takes an entry's XP away again and **Redo** brings it back. Nothing is ever deleted.
 
+## History
+
+The **History** tab shows your character level and every stat over time (30 days, 90 days, a year, or
+everything). All stat charts share the same scale, so you can compare them, and hovering one chart shows that
+day on all of them. **Show as table** lists the same numbers as text. On the right is a feed of every level-up
+and the entry that caused it.
+
 ## Changing the look
 
 Go to **Settings → Look** and pick a style: **System HUD** (glowing cyan), **Fantasy RPG** (gold and

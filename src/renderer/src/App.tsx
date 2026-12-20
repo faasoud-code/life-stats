@@ -5,6 +5,7 @@ import type { LookSettings } from '@shared/look'
 import type { Rules } from '@shared/rules'
 import type { HevySyncResult } from '@shared/api'
 import type { ChangeReport, Character, Draft } from '@shared/types'
+import { HistoryScreen } from './history/HistoryScreen'
 import { LogScreen } from './log/LogScreen'
 import { DraftReview } from './review/DraftReview'
 import { HevyReview } from './review/HevyReview'
@@ -13,10 +14,11 @@ import { errorText } from './lib/errors'
 import { SettingsScreen, type SettingsSection } from './settings/SettingsScreen'
 import { StatsWindow } from './status/StatsWindow'
 
-export type Tab = 'status' | 'log' | 'settings'
+export type Tab = 'status' | 'history' | 'log' | 'settings'
 
 const TABS: { id: Tab; label: string }[] = [
   { id: 'status', label: 'Status' },
+  { id: 'history', label: 'History' },
   { id: 'log', label: 'Log' },
   { id: 'settings', label: 'Settings' }
 ]
@@ -175,6 +177,7 @@ export function App({ initialLook }: { initialLook: LookSettings }) {
         {tab === 'status' && character && (
           <StatsWindow character={character} onProposal={(a) => startReview(a.drafts, "Claude's proposal")} onUpload={pickFiles} onHevy={syncHevy} />
         )}
+        {tab === 'history' && character && <HistoryScreen character={character} />}
         {tab === 'log' && rules && <LogScreen rules={rules} onReport={showReport} onReview={(d) => startReview(d, 'Add by hand')} />}
         {tab === 'settings' && <SettingsScreen initialLook={initialLook} onSaved={reload} initialSection={settingsSection} />}
       </main>

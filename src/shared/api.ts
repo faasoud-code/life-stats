@@ -1,5 +1,6 @@
 // The contract between the window and the Node side. The window can ONLY call these functions
 // (exposed as window.life by the preload script). Add new features here first.
+import type { History } from './history'
 import type { LookSettings } from './look'
 import type { Rules } from './rules'
 import type { ChangeReport, Character, Draft, LoggedEntry } from './types'
@@ -7,6 +8,7 @@ import type { ChangeReport, Character, Draft, LoggedEntry } from './types'
 export const IPC = {
   getCharacter: 'character:get',
   getRules: 'rules:get',
+  getHistory: 'history:get',
   listEntries: 'entries:list',
   previewDraft: 'draft:preview',
   commitDrafts: 'draft:commit',
@@ -67,6 +69,8 @@ export interface AppSettings {
 export interface LifeApi {
   getCharacter(): Promise<Character>
   getRules(): Promise<Rules>
+  /** Every stat's level over time, for the History charts. */
+  getHistory(): Promise<History>
   /** Your log, newest first. */
   listEntries(limit?: number, offset?: number): Promise<LoggedEntry[]>
   /** Applies the XP rules to a draft (diminishing returns + caps) without saving. */

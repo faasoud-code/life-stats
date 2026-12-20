@@ -5,6 +5,10 @@ import { IPC, type LifeApi } from '@shared/api'
 const api: LifeApi = {
   getCharacter: () => ipcRenderer.invoke(IPC.getCharacter),
   getRules: () => ipcRenderer.invoke(IPC.getRules),
+  listEntries: (limit, offset) => ipcRenderer.invoke(IPC.listEntries, limit, offset),
+  previewDraft: (draft) => ipcRenderer.invoke(IPC.previewDraft, draft),
+  commitDrafts: (drafts) => ipcRenderer.invoke(IPC.commitDrafts, drafts),
+  setUndone: (entryId, undone) => ipcRenderer.invoke(IPC.setUndone, entryId, undone),
   openDataFolder: () => ipcRenderer.invoke(IPC.openDataFolder),
   lookGet: () => ipcRenderer.invoke(IPC.lookGet),
   lookSave: (look) => ipcRenderer.invoke(IPC.lookSave, look),

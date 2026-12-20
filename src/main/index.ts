@@ -3,9 +3,15 @@ import { app, BrowserWindow, dialog, shell } from 'electron'
 import { mkdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { DATA_DIR, paths } from './config'
+import { openDb } from './db'
+import { seedDemo } from './demo'
 import { maybeTakeScreenshot } from './devScreenshot'
-import { registerIpc } from './ipc'
-import { ensureRulesFile } from './rulesFile'
+import { loadSettings, registerIpc } from './ipc'
+import { ensureRulesFile, loadRules } from './rulesFile'
+import { LifeService } from './service'
+
+// Demo mode: fake history in a throw-away in-memory database (your real data is not touched).
+const isDemo = process.argv.includes('--demo') || process.env.LIFE_DEMO === '1'
 
 // Electron's own cache files go in the normal app-data place (~/.config/life-stats on Linux),
 // the same for the dev and the installed app. Your actual data is in ~/life-stats-data.
@@ -67,7 +73,14 @@ function start(): void {
   try {
     mkdirSync(DATA_DIR, { recursive: true, mode: 0o700 })
     ensureRulesFile(paths.rules)
-    registerIpc()
+    const db = openDb(isDemo ? ':memory:' : paths.db)
+    if (isDemo) seedDemo(db, loadRules(paths.rules))
+    const service = new LifeService(db, {
+      loadRules: () => loadRules(paths.rules),
+      characterName: () => loadSettings().characterName,
+      demo: isDemo
+    })
+    registerIpc(service)
   } catch (err) {
     dialog.showErrorBox('Life Stats could not start', `${(err as Error).message}\n\nData folder: ${DATA_DIR}`)
     app.quit()

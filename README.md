@@ -6,7 +6,7 @@ you did, upload a document, or sync your Hevy workouts, and the Stats Window sho
 
 Everything stays on your computer. Your data lives in `~/life-stats-data`, never in this repository.
 
-> **Status:** in development. Stage 1 (the Stats Window, with example data) is done.
+> **Status:** in development.
 
 ## Download
 
@@ -45,12 +45,22 @@ Everything personal is in the **`life-stats-data`** folder in your home folder
 
 | File / folder | What it is |
 | ------------- | ---------- |
+| `stats.db`    | the database: every entry and every stat change (SQLite) |
 | `rules.json`  | your stat list and XP rules (see below) |
 | `look.json`   | your look settings (Settings → Look) |
 | `settings.json` | general settings such as your character name |
 
+To try the app with example data without touching your own, run `LIFE_DEMO=1 npm run dev`. The example data lives only in memory.
+
 Settings → General → **Open data folder** opens it. To start over, close the app and delete the folder.
 This folder is outside the code folder, so it can never be committed to Git.
+
+## The Log and undo
+
+Every input you give (a message, a file, a Hevy workout, or an entry added by hand) becomes an **entry**,
+and every stat change points back to the entry that caused it. Before anything is saved you see the proposed
+changes, and you can edit or remove them. The **Log** tab lists all entries. Click one to see why each stat
+went up. **Undo** takes an entry's XP away again and **Redo** brings it back. Nothing is ever deleted.
 
 ## Changing the look
 

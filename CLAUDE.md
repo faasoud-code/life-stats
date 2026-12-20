@@ -13,10 +13,17 @@ keep files small and well named, comment the "why".
   `leveling.ts` (XP curve: baseXp × L^exponent; character level = level of the average stat),
   `character.ts` (`buildCharacter()`: levels, streaks, achievements, level-ups, decay - all DERIVED from
   entries + XP events every time, nothing cached), `look.ts` (look.json sanitizer).
-- `src/main/` - Node side. `config.ts` (DATA_DIR = `~/life-stats-data`, override with `LIFE_STATS_DATA_DIR`),
+- `src/shared/clamp.ts` - `clampChanges()`: THE XP referee (diminishing returns per activity per day, caps per
+  stat/entry, per entry, per stat/day). Used for the preview AND again in `Store.save()`.
+- `src/main/` - Node side. `db.ts` (node:sqlite `stats.db`, append-only migrations, never drop), `store.ts`
+  (entries + events; undo = `undone` flag; unique (source, external_id) so Hevy workouts import once, even after
+  undo), `service.ts` (LifeService: character, preview, commit → ChangeReport). Demo mode (`LIFE_DEMO=1` /
+  `--demo`) = seeded in-memory db. `config.ts` (DATA_DIR = `~/life-stats-data`, override with `LIFE_STATS_DATA_DIR`),
   `ipc.ts` (handlers), `rulesFile.ts`, `jsonFile.ts` (atomic writes, mode 600), `demo.ts` (seeded fake history),
   `devScreenshot.ts`.
 - `src/preload/index.ts` - exposes `window.life` (exactly `LifeApi`). Renderer is sandboxed, no Node.
+- Every input becomes a `Draft` → `App.startReview()` (previewDraft) → `review/DraftReview.tsx` (edit/confirm)
+  → `commitDrafts` → `review/ReportPopup.tsx` ("what changed"). `log/LogScreen.tsx` = history + undo/redo.
 - `src/renderer/src/` - `theme/presets.ts` is THE place for colors/fonts (3 presets as CSS variables:
   hud, fantasy, pixel); components use only `var(--...)`. `status/` (Stats Window), `settings/`, `components/`.
   Fonts are bundled via @fontsource (no network).
@@ -33,12 +40,13 @@ keep files small and well named, comment the "why".
 - Node/npm live in `~/.local/bin`. Install packages with `npm install --before=<date two weeks ago>`
   (exact versions pinned via .npmrc).
 - Verify UI changes with the screenshot helper (after `npm run build`), always with a scratch data folder:
-  `LIFE_STATS_DATA_DIR=/tmp/x LIFE_SCREENSHOT=/path/shot.png [LIFE_SCREENSHOT_EVAL="__tab('settings')"] npx electron .`
+  `LIFE_STATS_DATA_DIR=/tmp/x LIFE_SCREENSHOT=/path/shot.png [LIFE_SCREENSHOT_EVAL="__tab('log')"] npx electron .`
+  (`__review([draft])` opens the confirm dialog).
 - Check: `npm test && npm run typecheck && npm run build`.
 
 ## Build stages (commit + push + green Checks after each)
 1. project, GitHub repo + workflows, Stats Window with fake data, Settings → Look  ← done
-2. SQLite database + event log (undo)
+2. SQLite database + event log (undo)  ← done
 3. free-text updates through Claude (structured output, confirm/edit, clamped)
 4. document uploads (PDF, images, CSV, text)
 5. Hevy sync (dedupe by workout id, bulk history import)

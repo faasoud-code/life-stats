@@ -45,3 +45,16 @@ export function demoData(rules: Rules, today = new Date(), days = 120): { entrie
   }
   return { entries, events }
 }
+
+/** Fills an (in-memory) database with the fake history, for demo mode. */
+export function seedDemo(db: import('node:sqlite').DatabaseSync, rules: Rules): void {
+  const { entries, events } = demoData(rules)
+  const addEntry = db.prepare('INSERT INTO entries (id, source, summary, created_at, day, is_workout) VALUES (?, ?, ?, ?, ?, ?)')
+  const addEvent = db.prepare(
+    'INSERT INTO events (entry_id, stat, xp, suggested_xp, reason, activity, day, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)'
+  )
+  db.exec('BEGIN')
+  for (const e of entries) addEntry.run(e.id, e.source, e.summary, e.createdAt, e.day, e.isWorkout ? 1 : 0)
+  for (const e of events) addEvent.run(e.entryId, e.stat, e.xp, e.xp, e.reason, e.activity, e.day, e.createdAt)
+  db.exec('COMMIT')
+}

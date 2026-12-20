@@ -2,12 +2,11 @@
 import { ipcMain, shell } from 'electron'
 import { mkdirSync } from 'node:fs'
 import { IPC, type AppSettings } from '@shared/api'
-import { buildCharacter, dayOf } from '@shared/character'
 import { sanitizeLook } from '@shared/look'
+import type { Draft } from '@shared/types'
 import { DATA_DIR, paths } from './config'
-import { demoData } from './demo'
 import { readJson, writeJson } from './jsonFile'
-import { loadRules } from './rulesFile'
+import type { LifeService } from './service'
 
 const DEFAULT_SETTINGS: AppSettings = { characterName: 'Adventurer' }
 
@@ -17,15 +16,39 @@ export function loadSettings(): AppSettings {
   return { characterName: name || DEFAULT_SETTINGS.characterName }
 }
 
-export function registerIpc(): void {
-  ipcMain.handle(IPC.getRules, () => loadRules(paths.rules))
+/** Drafts come from the window: keep only the fields we expect. */
+function cleanDraft(raw: unknown): Draft {
+  const d = (raw ?? {}) as Partial<Draft>
+  const sources: Draft['source'][] = ['prompt', 'file', 'hevy', 'manual']
+  if (!sources.includes(d.source as Draft['source'])) throw new Error('Unknown entry source')
+  return {
+    source: d.source as Draft['source'],
+    summary: String(d.summary ?? '').slice(0, 2000) || '(no description)',
+    details: typeof d.details === 'string' ? d.details.slice(0, 20000) : null,
+    day: String(d.day ?? ''),
+    isWorkout: !!d.isWorkout,
+    externalId: typeof d.externalId === 'string' ? d.externalId.slice(0, 200) : null,
+    comment: typeof d.comment === 'string' ? d.comment.slice(0, 1000) : undefined,
+    changes: (Array.isArray(d.changes) ? d.changes : []).slice(0, 30).map((c) => ({
+      stat: String(c?.stat ?? ''),
+      xp: Number(c?.xp) || 0,
+      suggestedXp: Number(c?.suggestedXp) || 0,
+      reason: String(c?.reason ?? ''),
+      activity: typeof c?.activity === 'string' && c.activity ? c.activity : null,
+      notes: []
+    }))
+  }
+}
 
-  ipcMain.handle(IPC.getCharacter, () => {
-    const rules = loadRules(paths.rules)
-    // Stage 1: fake history only. The real event log arrives with the database.
-    const { entries, events } = demoData(rules)
-    return buildCharacter(entries, events, rules, { name: loadSettings().characterName, today: dayOf(new Date()), demo: true })
-  })
+export function registerIpc(service: LifeService): void {
+  ipcMain.handle(IPC.getRules, () => service.rules())
+  ipcMain.handle(IPC.getCharacter, () => service.character())
+  ipcMain.handle(IPC.listEntries, (_e, limit?: number, offset?: number) =>
+    service.store.recent(Math.min(500, Number(limit) || 100), Math.max(0, Number(offset) || 0))
+  )
+  ipcMain.handle(IPC.previewDraft, (_e, draft: unknown) => service.preview(cleanDraft(draft)))
+  ipcMain.handle(IPC.commitDrafts, (_e, drafts: unknown) => service.commit((Array.isArray(drafts) ? drafts : []).map(cleanDraft)))
+  ipcMain.handle(IPC.setUndone, (_e, id: number, undone: boolean) => service.setUndone(Number(id), !!undone))
 
   ipcMain.handle(IPC.openDataFolder, async () => {
     mkdirSync(DATA_DIR, { recursive: true })

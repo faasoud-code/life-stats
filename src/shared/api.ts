@@ -23,6 +23,8 @@ export const IPC = {
   keySave: 'keys:save',
   keyRemove: 'keys:remove',
   openDataFolder: 'data:open',
+  openRulesFile: 'rules:open',
+  setDecay: 'rules:decay',
   lookGet: 'look:get',
   lookSave: 'look:save',
   settingsGet: 'settings:get',
@@ -94,6 +96,10 @@ export interface LifeApi {
   /** Checks the key with the service first; throws a friendly error if it doesn't work. */
   keySave(name: KeyName, value: string): Promise<KeysInfo>
   keyRemove(name: KeyName): Promise<KeysInfo>
+  /** Opens rules.json in your text editor. Returns its path. */
+  openRulesFile(): Promise<string>
+  /** Switches slow stat decay on or off (writes "decay.enabled" in rules.json, nothing else). */
+  setDecay(enabled: boolean): Promise<Rules>
   /** Opens ~/life-stats-data in the file manager. Returns the path. */
   openDataFolder(): Promise<string>
   lookGet(): Promise<LookSettings>

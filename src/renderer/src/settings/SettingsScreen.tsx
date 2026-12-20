@@ -6,11 +6,13 @@ import { DEFAULT_LOOK, PRESET_IDS, type LookSettings } from '@shared/look'
 import { Panel } from '../components/Panel'
 import { PRESETS, applyLook } from '../theme/presets'
 import { KeysSection } from './KeysSection'
+import { RulesSection } from './RulesSection'
 
-type Section = 'look' | 'keys' | 'general'
+type Section = 'look' | 'keys' | 'rules' | 'general'
 const SECTIONS: { id: Section; label: string }[] = [
   { id: 'look', label: 'Look' },
   { id: 'keys', label: 'API Keys' },
+  { id: 'rules', label: 'Rules' },
   { id: 'general', label: 'General' }
 ]
 
@@ -29,6 +31,7 @@ export function SettingsScreen({ initialLook, onSaved, initialSection = 'look' }
       </div>
       {section === 'look' && <LookSection initialLook={initialLook} />}
       {section === 'keys' && <KeysSection />}
+      {section === 'rules' && <RulesSection onSaved={onSaved} />}
       {section === 'general' && <GeneralSection onSaved={onSaved} />}
     </div>
   )

@@ -1239,3 +1239,16 @@ a {
   font-size: 0.75em;
   color: var(--muted);
 }
+
+.rules-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 16px;
+}
+.rules-list {
+  list-style: none;
+  padding: 0;
+  margin: 6px 0 14px;
+  display: grid;
+  gap: 4px;
+}

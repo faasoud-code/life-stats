@@ -14,6 +14,7 @@ import { analyzeText } from './ai/inputs'
 import { HevyClient, HevyError, type Fetch } from './hevy/api'
 import { prepareHevySync } from './hevy/sync'
 import type { Keys } from './keys'
+import { setDecayEnabled } from './rulesFile'
 import type { LifeService } from './service'
 
 const DEFAULT_SETTINGS: AppSettings = { characterName: 'Adventurer' }
@@ -108,6 +109,16 @@ export function registerIpc(service: LifeService, deps: { keys: Keys; analyzer: 
   ipcMain.handle(IPC.previewDraft, (_e, draft: unknown) => service.preview(cleanDraft(draft)))
   ipcMain.handle(IPC.commitDrafts, (_e, drafts: unknown) => service.commit((Array.isArray(drafts) ? drafts : []).map(cleanDraft)))
   ipcMain.handle(IPC.setUndone, (_e, id: number, undone: boolean) => service.setUndone(Number(id), !!undone))
+
+  ipcMain.handle(IPC.openRulesFile, async () => {
+    const err = await shell.openPath(paths.rules)
+    if (err) throw new Error(`Could not open rules.json: ${err}`)
+    return paths.rules
+  })
+  ipcMain.handle(IPC.setDecay, (_e, enabled: unknown) => {
+    setDecayEnabled(paths.rules, enabled === true)
+    return service.rules()
+  })
 
   ipcMain.handle(IPC.openDataFolder, async () => {
     mkdirSync(DATA_DIR, { recursive: true })

@@ -6,8 +6,6 @@ you did, upload a document, or sync your Hevy workouts, and the Stats Window sho
 
 Everything stays on your computer. Your data lives in `~/life-stats-data`, never in this repository.
 
-> **Status:** in development.
-
 ## Download
 
 Get the latest version from the [Releases page](https://github.com/faasoud-code/life-stats/releases):
@@ -156,6 +154,27 @@ in the app to reload. Anything you delete or mistype falls back to the default, 
   Decay never makes you lose a level.
 - **`achievements`**: titles you can unlock. `type` is one of `entries`, `workouts`, `statXp` (needs `stat`),
   `streak`, `allStatsLevel` or `characterLevel`, and `count` is the number to reach.
+
+## Settings
+
+| Section  | What's there |
+| -------- | ------------ |
+| Look     | style (System HUD / Fantasy RPG / Retro Pixel), accent color, size, glow, stat colors |
+| API Keys | your Anthropic and Hevy keys (checked, then stored encrypted) |
+| Rules    | switch stat decay on/off, a summary of your stats and XP rules, open/reload `rules.json` |
+| General  | your character name, open the data folder |
+
+## Making a release
+
+Releases are built by GitHub, not on your computer. Push a version tag:
+
+```bash
+git tag v1.0.0 && git push origin v1.0.0
+```
+
+The **Release** workflow then builds the Linux `.AppImage` and the Windows `Setup .exe`, and publishes both on
+the [Releases page](https://github.com/faasoud-code/life-stats/releases) with download instructions. For the next
+version, raise `"version"` in `package.json`, commit, and push a new tag (e.g. `v1.1.0`).
 
 ## Building blocks
 

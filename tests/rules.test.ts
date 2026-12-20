@@ -41,3 +41,22 @@ describe('rules', () => {
     expect(r.activities.run_5k).toBeDefined()
   })
 })
+
+describe('rules.json decay switch', () => {
+  it('changes only decay.enabled and keeps your other edits', async () => {
+    const { mkdtempSync, readFileSync, rmSync, writeFileSync } = await import('node:fs')
+    const { tmpdir } = await import('node:os')
+    const { join } = await import('node:path')
+    const { setDecayEnabled, loadRules } = await import('../src/main/rulesFile')
+    const dir = mkdtempSync(join(tmpdir(), 'life-rules-'))
+    const path = join(dir, 'rules.json')
+    writeFileSync(path, JSON.stringify({ limits: { maxXpPerEntry: 99 }, decay: { graceDays: 5 } }))
+    setDecayEnabled(path, true)
+    expect(JSON.parse(readFileSync(path, 'utf8'))).toEqual({ limits: { maxXpPerEntry: 99 }, decay: { graceDays: 5, enabled: true } })
+    expect(loadRules(path).decay).toMatchObject({ enabled: true, graceDays: 5 })
+    writeFileSync(path, '{ broken')
+    expect(() => setDecayEnabled(path, false)).toThrow(/not valid JSON/)
+    expect(readFileSync(path, 'utf8')).toBe('{ broken')
+    rmSync(dir, { recursive: true, force: true })
+  })
+})

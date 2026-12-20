@@ -1,0 +1,82 @@
+{
+  "_readme": "Default stats and XP rules. On first start the app copies this to ~/life-stats-data/rules.json; edit THAT file (any key you leave out falls back to these defaults). See README → 'Changing stats and XP rules'.",
+
+  "stats": [
+    { "id": "STR", "name": "Strength", "color": "#ff6b6b", "description": "Lifting volume, PRs, workout frequency" },
+    { "id": "END", "name": "Endurance", "color": "#ffa94d", "description": "Cardio, steps, active minutes" },
+    { "id": "VIT", "name": "Vitality", "color": "#69db7c", "description": "Sleep, nutrition, hydration, health habits" },
+    { "id": "INT", "name": "Intelligence", "color": "#4dabf7", "description": "Studying, reading, courses, learning new skills" },
+    { "id": "WIS", "name": "Wisdom", "color": "#b197fc", "description": "Reflection, journaling, meditation, good decisions" },
+    { "id": "CHA", "name": "Charisma", "color": "#f783ac", "description": "Social time, networking, public speaking, relationships" },
+    { "id": "DIS", "name": "Discipline", "color": "#ffd43b", "description": "Streaks, consistency, keeping commitments" }
+  ],
+
+  "leveling": {
+    "_comment": "XP needed to go from level L to L+1 = baseXp × L^exponent. Steady pace: ~level 30 in a stat after a year of consistent effort.",
+    "baseXp": 10,
+    "exponent": 1.5,
+    "maxLevel": 99
+  },
+
+  "limits": {
+    "_comment": "Hard caps. Whatever Claude suggests is clamped to these, so one entry can never give you 10 levels.",
+    "maxXpPerStatPerEntry": 120,
+    "maxXpPerEntry": 250,
+    "maxXpPerStatPerDay": 300
+  },
+
+  "diminishingReturns": {
+    "_comment": "The 1st, 2nd, 3rd... time you log the same activity on one day gets this share of its XP (the last number repeats).",
+    "sameActivityPerDay": [1, 0.5, 0.25, 0.1]
+  },
+
+  "activities": {
+    "_comment": "Reference XP that Claude uses as a guide. 'per' explains the unit. Add your own.",
+    "run_5k": { "stat": "END", "xp": 40, "per": "5 km run" },
+    "walk_10k_steps": { "stat": "END", "xp": 20, "per": "10,000 steps" },
+    "cardio_30min": { "stat": "END", "xp": 25, "per": "30 minutes of cardio" },
+    "strength_workout": { "stat": "STR", "xp": 35, "per": "strength workout of ~45 min" },
+    "personal_record": { "stat": "STR", "xp": 40, "per": "new lifting PR" },
+    "sleep_8h": { "stat": "VIT", "xp": 15, "per": "night of 7-9 hours sleep" },
+    "healthy_meals": { "stat": "VIT", "xp": 10, "per": "day of healthy eating" },
+    "hydration": { "stat": "VIT", "xp": 5, "per": "day of drinking enough water" },
+    "health_checkup": { "stat": "VIT", "xp": 40, "per": "checkup / blood work done" },
+    "read_30_pages": { "stat": "INT", "xp": 20, "per": "30 pages read" },
+    "study_1h": { "stat": "INT", "xp": 30, "per": "hour of focused study" },
+    "course_completed": { "stat": "INT", "xp": 100, "per": "course or certificate completed" },
+    "journal_entry": { "stat": "WIS", "xp": 15, "per": "journal entry or reflection" },
+    "meditation_10min": { "stat": "WIS", "xp": 10, "per": "10 minutes of meditation" },
+    "social_time": { "stat": "CHA", "xp": 20, "per": "meaningful time with friends/family" },
+    "networking": { "stat": "CHA", "xp": 30, "per": "networking event or new contact" },
+    "public_speaking": { "stat": "CHA", "xp": 50, "per": "presentation or talk given" },
+    "kept_commitment": { "stat": "DIS", "xp": 10, "per": "commitment or habit kept" }
+  },
+
+  "hevy": {
+    "_comment": "How a Hevy workout becomes XP (all still clamped by 'limits').",
+    "strBase": 20,
+    "strPerTonne": 3,
+    "strPerPr": 15,
+    "endPerCardioMinute": 0.6,
+    "endPerWorkoutMinute": 0.15,
+    "disPerWorkout": 8
+  },
+
+  "decay": {
+    "_comment": "Optional: a stat you neglect for 'graceDays' slowly loses XP (never below the start of its current level). Off by default.",
+    "enabled": false,
+    "graceDays": 21,
+    "xpPerDay": 3
+  },
+
+  "achievements": [
+    { "id": "first-step", "title": "First Step", "description": "Log your first entry", "type": "entries", "count": 1 },
+    { "id": "iron-initiate", "title": "Iron Initiate", "description": "Log 10 workouts", "type": "workouts", "count": 10 },
+    { "id": "iron-veteran", "title": "Iron Veteran", "description": "Log 100 workouts", "type": "workouts", "count": 100 },
+    { "id": "bookworm", "title": "Bookworm", "description": "Earn 1,000 INT XP", "type": "statXp", "stat": "INT", "count": 1000 },
+    { "id": "week-warrior", "title": "Week Warrior", "description": "A 7-day streak in any stat", "type": "streak", "count": 7 },
+    { "id": "unbreakable", "title": "Unbreakable", "description": "A 30-day streak in any stat", "type": "streak", "count": 30 },
+    { "id": "well-rounded", "title": "Well-Rounded", "description": "Every stat at level 10", "type": "allStatsLevel", "count": 10 },
+    { "id": "adept", "title": "Adept", "description": "Reach character level 20", "type": "characterLevel", "count": 20 }
+  ]
+}

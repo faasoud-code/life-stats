@@ -1,0 +1,20 @@
+// The safe bridge: gives the window exactly the functions in LifeApi, nothing more.
+import { contextBridge, ipcRenderer } from 'electron'
+import { IPC, type LifeApi } from '@shared/api'
+
+const api: LifeApi = {
+  getCharacter: () => ipcRenderer.invoke(IPC.getCharacter),
+  getRules: () => ipcRenderer.invoke(IPC.getRules),
+  openDataFolder: () => ipcRenderer.invoke(IPC.openDataFolder),
+  lookGet: () => ipcRenderer.invoke(IPC.lookGet),
+  lookSave: (look) => ipcRenderer.invoke(IPC.lookSave, look),
+  settingsGet: () => ipcRenderer.invoke(IPC.settingsGet),
+  settingsSave: (settings) => ipcRenderer.invoke(IPC.settingsSave, settings),
+  onChanged: (callback) => {
+    const listener = () => callback()
+    ipcRenderer.on(IPC.changed, listener)
+    return () => ipcRenderer.removeListener(IPC.changed, listener)
+  }
+}
+
+contextBridge.exposeInMainWorld('life', api)

@@ -1,0 +1,88 @@
+// The app's starting point (the Node side). Opens the window and connects it to your data.
+import { app, BrowserWindow, dialog, shell } from 'electron'
+import { mkdirSync } from 'node:fs'
+import { join } from 'node:path'
+import { DATA_DIR, paths } from './config'
+import { maybeTakeScreenshot } from './devScreenshot'
+import { registerIpc } from './ipc'
+import { ensureRulesFile } from './rulesFile'
+
+// Electron's own cache files go in the normal app-data place (~/.config/life-stats on Linux),
+// the same for the dev and the installed app. Your actual data is in ~/life-stats-data.
+app.setPath('userData', join(app.getPath('appData'), 'life-stats'))
+
+let mainWindow: BrowserWindow | null = null
+
+function createWindow(): void {
+  mainWindow = new BrowserWindow({
+    width: 1280,
+    height: 860,
+    minWidth: 900,
+    minHeight: 640,
+    title: 'Life Stats',
+    backgroundColor: '#05070f', // no white flash while loading
+    icon: join(__dirname, '../../resources/icon.png'),
+    autoHideMenuBar: true,
+    show: false,
+    webPreferences: {
+      preload: join(__dirname, '../preload/index.js'),
+      contextIsolation: true,
+      nodeIntegration: false,
+      sandbox: true
+    }
+  })
+  mainWindow.setMenu(null)
+  mainWindow.once('ready-to-show', () => mainWindow?.show())
+
+  // Links to websites open in the browser, never inside the app.
+  mainWindow.webContents.setWindowOpenHandler(({ url }) => {
+    if (/^https?:\/\//i.test(url)) shell.openExternal(url)
+    return { action: 'deny' }
+  })
+  mainWindow.webContents.on('will-navigate', (event) => event.preventDefault())
+
+  // Handy keys: Ctrl+R reloads, Ctrl+Shift+I opens developer tools.
+  mainWindow.webContents.on('before-input-event', (event, input) => {
+    if (input.type !== 'keyDown' || !input.control) return
+    const key = input.key.toLowerCase()
+    if (key === 'r' && !input.shift) {
+      mainWindow?.webContents.reload()
+      event.preventDefault()
+    } else if (key === 'i' && input.shift) {
+      mainWindow?.webContents.toggleDevTools()
+      event.preventDefault()
+    }
+  })
+
+  if (process.env.ELECTRON_RENDERER_URL) {
+    mainWindow.loadURL(process.env.ELECTRON_RENDERER_URL) // `npm run dev`
+  } else {
+    mainWindow.loadFile(join(__dirname, '../renderer/index.html'))
+  }
+  maybeTakeScreenshot(mainWindow)
+  mainWindow.on('closed', () => (mainWindow = null))
+}
+
+function start(): void {
+  try {
+    mkdirSync(DATA_DIR, { recursive: true, mode: 0o700 })
+    ensureRulesFile(paths.rules)
+    registerIpc()
+  } catch (err) {
+    dialog.showErrorBox('Life Stats could not start', `${(err as Error).message}\n\nData folder: ${DATA_DIR}`)
+    app.quit()
+    return
+  }
+  createWindow()
+}
+
+if (!app.requestSingleInstanceLock()) {
+  app.quit()
+} else {
+  app.on('second-instance', () => {
+    if (mainWindow?.isMinimized()) mainWindow.restore()
+    mainWindow?.focus()
+  })
+  app.whenReady().then(start)
+  app.on('window-all-closed', () => app.quit())
+}

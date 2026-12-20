@@ -1,0 +1,46 @@
+# CLAUDE.md - Life Stats (app code)
+
+Electron + TypeScript + React + Vite (electron-vite) desktop app: an RPG "character sheet" whose stats
+(STR END VIT INT WIS CHA DIS by default) level up from real life. Same structure, tests and release setup
+as ~/projects/milky-vault. The owner is a student who knows only a little Python: explain changes simply,
+keep files small and well named, comment the "why".
+
+## Layout
+- `config/default-rules.json` - default stat list + every XP rule. Copied to `~/life-stats-data/rules.json`
+  on first start; the user edits that copy. `src/shared/rules.ts` `mergeRules()` merges it over the defaults
+  and sanitizes everything (bad values fall back, never crash, never unlimited XP).
+- `src/shared/` - types, the IPC contract (`api.ts`, add fields here first), pure logic:
+  `leveling.ts` (XP curve: baseXp × L^exponent; character level = level of the average stat),
+  `character.ts` (`buildCharacter()`: levels, streaks, achievements, level-ups, decay - all DERIVED from
+  entries + XP events every time, nothing cached), `look.ts` (look.json sanitizer).
+- `src/main/` - Node side. `config.ts` (DATA_DIR = `~/life-stats-data`, override with `LIFE_STATS_DATA_DIR`),
+  `ipc.ts` (handlers), `rulesFile.ts`, `jsonFile.ts` (atomic writes, mode 600), `demo.ts` (seeded fake history),
+  `devScreenshot.ts`.
+- `src/preload/index.ts` - exposes `window.life` (exactly `LifeApi`). Renderer is sandboxed, no Node.
+- `src/renderer/src/` - `theme/presets.ts` is THE place for colors/fonts (3 presets as CSS variables:
+  hud, fantasy, pixel); components use only `var(--...)`. `status/` (Stats Window), `settings/`, `components/`.
+  Fonts are bundled via @fontsource (no network).
+- `tests/` - vitest unit tests for pure logic.
+
+## Rules
+- ALL personal data (db, uploads, settings, look, rules, encrypted keys) lives in `~/life-stats-data`, never in
+  the repo. Repo is public: before every commit run `git status` + `git diff --cached --stat` and make sure no
+  personal data, .db files or keys are staged.
+- Every XP change is an event pointing to the entry (prompt / file / Hevy workout) that caused it. Undo marks
+  the entry undone; never delete history.
+- Claude only SUGGESTS XP; the final amounts are always clamped by rules.json limits.
+- Must work on Windows too: build paths with `join`, never spawn through a shell.
+- Node/npm live in `~/.local/bin`. Install packages with `npm install --before=<date two weeks ago>`
+  (exact versions pinned via .npmrc).
+- Verify UI changes with the screenshot helper (after `npm run build`), always with a scratch data folder:
+  `LIFE_STATS_DATA_DIR=/tmp/x LIFE_SCREENSHOT=/path/shot.png [LIFE_SCREENSHOT_EVAL="__tab('settings')"] npx electron .`
+- Check: `npm test && npm run typecheck && npm run build`.
+
+## Build stages (commit + push + green Checks after each)
+1. project, GitHub repo + workflows, Stats Window with fake data, Settings → Look  ← done
+2. SQLite database + event log (undo)
+3. free-text updates through Claude (structured output, confirm/edit, clamped)
+4. document uploads (PDF, images, CSV, text)
+5. Hevy sync (dedupe by workout id, bulk history import)
+6. history: charts per stat + level-up feed
+7. Settings (API keys encrypted via safeStorage in ~/life-stats-data/secrets) + first release

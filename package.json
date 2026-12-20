@@ -1,0 +1,43 @@
+{
+  "name": "life-stats",
+  "version": "1.0.0",
+  "private": true,
+  "description": "An RPG character sheet for your real life: stats, XP and levels that grow with what you do.",
+  "author": "Fosch",
+  "homepage": "https://github.com/faasoud-code/life-stats",
+  "desktopName": "life-stats.desktop",
+  "main": "out/main/index.js",
+  "scripts": {
+    "dev": "electron-vite dev",
+    "build": "electron-vite build",
+    "start": "electron-vite preview",
+    "typecheck": "tsc --noEmit -p tsconfig.node.json && tsc --noEmit -p tsconfig.web.json",
+    "test": "vitest run",
+    "dist": "npm run build && electron-builder --publish never"
+  },
+  "allowScripts": {
+    "electron-winstaller": false
+  },
+  "dependencies": {
+    "@fontsource-variable/inter": "5.3.0",
+    "@fontsource/cinzel": "5.3.0",
+    "@fontsource/orbitron": "5.3.0",
+    "@fontsource/press-start-2p": "5.3.0",
+    "@fontsource/rajdhani": "5.3.0",
+    "@fontsource/vt323": "5.3.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.6",
+    "@types/react": "19.3.0",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "6.3.0",
+    "electron": "45.3.2",
+    "electron-builder": "26.18.0",
+    "electron-vite": "6.0.0",
+    "typescript": "7.0.2",
+    "vite": "8.3.8",
+    "vitest": "5.1.0"
+  }
+}

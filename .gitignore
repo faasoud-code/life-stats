@@ -1,0 +1,26 @@
+# Build output and dependencies
+node_modules/
+out/
+dist/
+*.log
+.DS_Store
+
+# Secrets
+.env
+.env.*
+
+# Personal data must never be committed. The app keeps it in ~/life-stats-data (outside this repo);
+# these lines are a second safety net in case something ends up here by accident.
+life-stats-data/
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+secrets/
+uploads/
+settings.json
+look.json
+rules.json
+*.bin

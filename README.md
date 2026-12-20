@@ -1,0 +1,87 @@
+# Life Stats
+
+An RPG-style **character sheet for your real life**. Your stats (Strength, Endurance, Vitality,
+Intelligence, Wisdom, Charisma, Discipline) level up from the things you actually do. Tell it what
+you did, upload a document, or sync your Hevy workouts, and the Stats Window shows what changed.
+
+Everything stays on your computer. Your data lives in `~/life-stats-data`, never in this repository.
+
+> **Status:** in development. Stage 1 (the Stats Window, with example data) is done.
+
+## Download
+
+Get the latest version from the [Releases page](https://github.com/faasoud-code/life-stats/releases):
+
+- **Windows:** download `Life-Stats-Setup-<version>.exe` and run it. Windows may say *"Windows protected
+  your PC"* because the app isn't signed. Click **More info → Run anyway**.
+- **Linux:** download `Life-Stats-<version>.AppImage`, make it executable (right-click → Properties →
+  allow running as a program, or `chmod +x Life-Stats-*.AppImage`), then double-click it.
+
+## Run it from the code
+
+You need [Node.js](https://nodejs.org) 24.
+
+```bash
+git clone https://github.com/faasoud-code/life-stats.git
+cd life-stats
+npm ci
+npm run dev          # start the app with live reload
+```
+
+Other commands:
+
+| Command             | What it does                                                   |
+| ------------------- | -------------------------------------------------------------- |
+| `npm test`          | run the unit tests (Vitest)                                    |
+| `npm run typecheck` | check the TypeScript types                                     |
+| `npm run build`     | build the app into `out/`                                      |
+| `npm start`         | run the built app                                              |
+| `npm run dist`      | make an installer in `dist/` (AppImage on Linux, .exe on Windows) |
+
+## Where your data lives
+
+Everything personal is in the **`life-stats-data`** folder in your home folder
+(`~/life-stats-data` on Linux, `C:\Users\<you>\life-stats-data` on Windows):
+
+| File / folder | What it is |
+| ------------- | ---------- |
+| `rules.json`  | your stat list and XP rules (see below) |
+| `look.json`   | your look settings (Settings → Look) |
+| `settings.json` | general settings such as your character name |
+
+Settings → General → **Open data folder** opens it. To start over, close the app and delete the folder.
+This folder is outside the code folder, so it can never be committed to Git.
+
+## Changing the look
+
+Go to **Settings → Look** and pick a style: **System HUD** (glowing cyan), **Fantasy RPG** (gold and
+dark leather) or **Retro Pixel**. You can also change the accent color and the size, turn off the
+glow, and choose whether every stat bar gets its own color. Changes show up immediately.
+
+The styles themselves are defined in `src/renderer/src/theme/presets.ts`.
+
+## Changing stats and XP rules
+
+All rules are in **`~/life-stats-data/rules.json`**. The app creates this file on first start from
+[`config/default-rules.json`](config/default-rules.json). Edit it in any text editor, then press **Ctrl+R**
+in the app to reload. Anything you delete or mistype falls back to the default, so you can't break the app.
+
+- **`stats`**: the list of stats. Each one has an `id` (up to 6 letters, e.g. `"LUK"`), a `name`, a
+  `color` (`"#rrggbb"`) and a `description` (this tells Claude what counts toward the stat). Your list
+  replaces the default list, so you can add, remove or rename stats.
+- **`leveling`**: the XP curve. Going from level L to L+1 costs `baseXp × L^exponent` XP. The defaults
+  (10 and 1.5) are "steady": about level 30 in a stat after a year of consistent effort.
+  Your **character level** is the level of your average stat.
+- **`limits`**: hard caps on XP per stat per entry, per entry, and per stat per day.
+- **`diminishingReturns`**: logging the same activity several times on one day gives less XP each time.
+- **`activities`**: reference XP values ("a 5 km run is worth 40 END XP"). Add your own.
+- **`decay`**: optional slow XP loss for stats you neglect. Off by default. Set `"enabled": true` to switch it on.
+  Decay never makes you lose a level.
+- **`achievements`**: titles you can unlock. `type` is one of `entries`, `workouts`, `statXp` (needs `stat`),
+  `streak`, `allStatsLevel` or `characterLevel`, and `count` is the number to reach.
+
+## Building blocks
+
+Electron, React and TypeScript (electron-vite), SQLite (`node:sqlite`), Vitest and electron-builder.
+GitHub Actions runs the tests on Linux and Windows on every push (`checks.yml`). Pushing a version tag
+builds both installers and publishes a release (`release.yml`).

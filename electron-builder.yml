@@ -1,0 +1,36 @@
+# How the installable app is made (with electron-builder):
+#   Linux:   dist/Life-Stats-<version>.AppImage   (download, make it runnable, double-click)
+#   Windows: dist/Life-Stats-Setup-<version>.exe  (a normal installer)
+# Built automatically on GitHub when a version tag like v1.0.0 is pushed (.github/workflows/release.yml).
+# Build it yourself (Linux): npm run dist
+
+appId: io.github.faasoud-code.lifestats
+productName: Life Stats
+copyright: Copyright © 2026 Fosch
+directories:
+  output: dist
+  buildResources: resources
+
+files:
+  - out/**
+  - resources/**
+  - package.json
+  - '!**/*.map'
+
+linux:
+  target: AppImage
+  category: Utility
+  icon: resources/icon.png
+  synopsis: An RPG character sheet for your real life
+appImage:
+  artifactName: Life-Stats-${version}.AppImage
+
+win:
+  target: nsis
+  icon: resources/icon.png
+nsis:
+  oneClick: false # shows the normal "Next / Install" steps
+  perMachine: false # installs for this user only: no administrator password needed
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  artifactName: Life-Stats-Setup-${version}.exe

@@ -1,4 +1,4 @@
-// Settings → API Keys: save/remove/check your Anthropic and Hevy keys.
+// Settings → Claude & keys: save/remove/check your Anthropic and Hevy keys.
 // Keys are encrypted by secrets.ts; the window only ever sees "saved" and the last 4 characters.
 import type { KeyName, KeysInfo } from '@shared/api'
 import type { SecretName, SecretStore } from './secrets'

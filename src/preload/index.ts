@@ -20,6 +20,7 @@ const api: LifeApi = {
     ipcRenderer.on(IPC.hevyProgress, listener)
     return () => ipcRenderer.removeListener(IPC.hevyProgress, listener)
   },
+  claudePlanStatus: () => ipcRenderer.invoke(IPC.claudePlanStatus),
   keysInfo: () => ipcRenderer.invoke(IPC.keysInfo),
   keySave: (name, value) => ipcRenderer.invoke(IPC.keySave, name, value),
   keyRemove: (name) => ipcRenderer.invoke(IPC.keyRemove, name),

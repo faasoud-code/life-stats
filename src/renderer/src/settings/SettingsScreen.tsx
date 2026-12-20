@@ -1,4 +1,4 @@
-// Settings: Look (style, accent, motion, size), API keys, Rules and General (name, data folder).
+// Settings: Look (style, accent, motion, size), Claude & keys, Rules and General (name, data folder).
 import { useEffect, useRef, useState } from 'react'
 import type { AppSettings } from '@shared/api'
 import { DEFAULT_LOOK, PRESET_IDS, type LookSettings } from '@shared/look'
@@ -11,7 +11,7 @@ type Section = 'look' | 'keys' | 'rules' | 'general'
 
 const SECTIONS: { id: Section; label: string }[] = [
   { id: 'look', label: 'Look' },
-  { id: 'keys', label: 'API keys' },
+  { id: 'keys', label: 'Claude & keys' },
   { id: 'rules', label: 'Rules' },
   { id: 'general', label: 'General' }
 ]

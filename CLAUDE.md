@@ -25,13 +25,20 @@ keep files small and well named, comment the "why".
   `ipc.ts` (handlers), `rulesFile.ts`, `jsonFile.ts` (atomic writes, mode 600), `demo.ts` (seeded fake history),
   `devScreenshot.ts`.
 - `src/preload/index.ts` - exposes `window.life` (exactly `LifeApi`). Renderer is sandboxed, no Node.
-- `src/main/ai/`: `claude.ts` = the ONLY place that calls the API (@anthropic-ai/sdk, model `claude-opus-5-5`, beta
-  stream, `output_config.format` json_schema + effort low, server-side fallbacks, cached system prompt; friendly
-  errors). `analysis.ts` = system prompt + schema (stat enum from rules) + `toDrafts()` (defensive parsing).
-  `inputs.ts` = text → drafts (clamped preview). `files.ts` = uploads: PDF → document block, images → image block,
-  CSV/TXT/MD/JSON → text document; size limits throw (never truncate); copy to `uploads/<day>-<hash8>-<name>`;
+- `src/main/ai/`: every request goes through an `Analyzer` (`analyzer.ts`: input = text + optional checked
+  `UploadedFile`; `ClaudeError`). Two backends, chosen per request by settings.json `aiBackend` (index.ts; never
+  switches by itself): `planAnalyzer.ts` (DEFAULT 'plan': your Claude Pro/Max plan via Claude Code `claude -p`,
+  model sonnet + effort low, runs in an empty temp folder; PDFs/images are copied there and read with the Read tool,
+  text files go inline) using `claudeCli.ts` (copied from milky-vault: --tools/--restricted/--strict-mcp-config/
+  dontAsk, API keys stripped, init event verified) + `claudeStream.ts` + `limits.ts`; and `apiAnalyzer.ts` ('api':
+  the ONLY place that calls the API (@anthropic-ai/sdk, model `claude-opus-5-5`, beta stream,
+  `output_config.format` json_schema + effort low, server-side fallbacks, cached system prompt; friendly errors).
+  `analysis.ts` = system prompt + schema (stat enum from rules) + `toDrafts()` (defensive parsing).
+  `inputs.ts` = text → drafts (clamped preview). `files.ts` = uploads: `checkFile()` (PDF, images, CSV/TXT/MD/JSON; size limits
+  throw, never truncate); copy to `uploads/<day>-<hash8>-<name>`;
   externalId `sha256:<hash>` (`#n` per daily entry) so the same file can't count twice. `fakeAnalyzer.ts` = keyword fake for `LIFE_FAKE_AI=1` (screenshots,
-  no cost). Tests inject an `Analyzer` function; never call the real API in tests.
+  no cost). Tests inject an `Analyzer` function; never call the real API or `claude` in tests (Claude Code output is
+  tested against recordings in tests/fixtures). Real checks use the user's plan limits: keep them few.
 - `src/main/hevy/`: `api.ts` (HevyClient: base https://api.hevyapp.com, header `api-key`, GET /v1/workouts
   page/pageSize ≤ 10 → {page, page_count, workouts}, /v1/workouts/count, /v1/user/info for key checks; spec at
   developers.hevy.com/openapi.json), `convert.ts` (pure: volume without warm-ups, cardio, minutes, Epley e1RM
@@ -39,6 +46,7 @@ keep files small and well named, comment the "why".
   imported ids; after the first full sync stops at a page of known ids; kv `hevy.bests` caches per-workout bests
   for PRs; returns drafts oldest-first via `previewMany`), `fake.ts` (fake server for tests + `LIFE_FAKE_HEVY=1`).
   Review = `review/HevyReview.tsx` (one confirm for the whole batch).
+- Settings → Claude & keys (`KeysSection.tsx`): plan/API switch with Claude Code status, then the keys.
 - Keys: `secrets.ts` (copied from milky-vault: Electron safeStorage, encrypted files in `~/life-stats-data/secrets`,
   refuses to save without a keychain), `keys.ts` (test-then-save; window only sees saved + last 4 chars).
 - Every input becomes a `Draft` → `App.startReview()` (previewDraft) → `review/DraftReview.tsx` (edit/confirm)

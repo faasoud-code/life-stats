@@ -387,6 +387,10 @@ input[type='color'] {
 .note.ok {
   border-left-color: var(--gain);
 }
+/* Keeps the line breaks of multi-line help (e.g. install commands). */
+.pre-line {
+  white-space: pre-line;
+}
 .page-note {
   max-width: 1100px;
   margin: 0 auto 16px;

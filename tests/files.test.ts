@@ -3,8 +3,9 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { DEFAULT_RULES } from '@shared/rules'
-import type { Analyzer } from '../src/main/ai/claude'
-import { analyzeFile, fileContent, LIMITS, storedName } from '../src/main/ai/files'
+import type { Analyzer } from '../src/main/ai/analyzer'
+import { apiContent } from '../src/main/ai/apiAnalyzer'
+import { analyzeFile, checkFile, LIMITS, storedName } from '../src/main/ai/files'
 import { openDb } from '../src/main/db'
 import { LifeService } from '../src/main/service'
 
@@ -17,21 +18,26 @@ afterEach(() => rmSync(dir, { recursive: true, force: true }))
 
 const service = () => new LifeService(openDb(':memory:'), { loadRules: () => DEFAULT_RULES, characterName: () => 'T', today: () => TODAY })
 
-describe('fileContent', () => {
-  it('sends PDFs as documents, images as images, CSV as text', () => {
-    expect(fileContent('labs.pdf', Buffer.from('%PDF-1.4'))[0]).toMatchObject({ type: 'document', source: { type: 'base64', media_type: 'application/pdf' } })
-    expect(fileContent('cert.JPG', Buffer.from('jpeg'))[0]).toMatchObject({ type: 'image', source: { media_type: 'image/jpeg' } })
-    expect(fileContent('sleep.csv', Buffer.from('date,hours\n2026-03-01,7.5'))[0]).toMatchObject({
-      type: 'document',
-      source: { type: 'text', data: 'date,hours\n2026-03-01,7.5' }
-    })
+describe('checkFile', () => {
+  it('knows PDFs, images and text files; the API gets them as documents, images and text documents', () => {
+    const pdf = checkFile('labs.pdf', Buffer.from('%PDF-1.4'))
+    expect(pdf).toMatchObject({ name: 'labs.pdf', kind: 'pdf', media: 'application/pdf' })
+    expect(apiContent({ text: 'x', file: pdf }, TODAY)[0]).toMatchObject({ type: 'document', source: { type: 'base64', media_type: 'application/pdf' } })
+    const jpg = checkFile('cert.JPG', Buffer.from('jpeg'))
+    expect(apiContent({ text: 'x', file: jpg }, TODAY)[0]).toMatchObject({ type: 'image', source: { media_type: 'image/jpeg' } })
+    const csv = checkFile('sleep.csv', Buffer.from('date,hours\n2026-03-01,7.5'))
+    expect(apiContent({ text: 'x', file: csv }, TODAY)[0]).toMatchObject({ type: 'document', source: { type: 'text', data: 'date,hours\n2026-03-01,7.5' } })
+    expect(apiContent({ text: 'hi' }, TODAY)).toEqual([
+      { type: 'text', text: 'hi' },
+      { type: 'text', text: `Today is ${TODAY}.` }
+    ])
   })
 
   it('refuses unsupported, empty and too-large files instead of cutting them short', () => {
-    expect(() => fileContent('virus.exe', Buffer.from('x'))).toThrow(/isn't supported/)
-    expect(() => fileContent('empty.txt', Buffer.from('  '))).toThrow(/empty/)
-    expect(() => fileContent('huge.csv', Buffer.alloc(LIMITS.textChars + 1, 'a'))).toThrow(/too long/)
-    expect(() => fileContent('big.png', Buffer.alloc(LIMITS.image + 1))).toThrow(/too large/)
+    expect(() => checkFile('virus.exe', Buffer.from('x'))).toThrow(/isn't supported/)
+    expect(() => checkFile('empty.txt', Buffer.from('  '))).toThrow(/empty/)
+    expect(() => checkFile('huge.csv', Buffer.alloc(LIMITS.textChars + 1, 'a'))).toThrow(/too long/)
+    expect(() => checkFile('big.png', Buffer.alloc(LIMITS.image + 1))).toThrow(/too large/)
   })
 
   it('makes safe stored names', () => {

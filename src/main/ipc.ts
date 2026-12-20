@@ -8,7 +8,8 @@ import { sanitizeLook } from '@shared/look'
 import type { Draft } from '@shared/types'
 import { DATA_DIR, paths } from './config'
 import { readJson, writeJson } from './jsonFile'
-import type { Analyzer } from './ai/claude'
+import type { Analyzer } from './ai/analyzer'
+import { claudePlanStatus } from './ai/claudeCli'
 import { analyzeFile, UPLOAD_EXTENSIONS } from './ai/files'
 import { analyzeText } from './ai/inputs'
 import { HevyClient, HevyError, type Fetch } from './hevy/api'
@@ -17,12 +18,16 @@ import type { Keys } from './keys'
 import { setDecayEnabled } from './rulesFile'
 import type { LifeService } from './service'
 
-const DEFAULT_SETTINGS: AppSettings = { characterName: 'Adventurer' }
+// Your Claude plan is the default: it costs nothing extra.
+const DEFAULT_SETTINGS: AppSettings = { characterName: 'Adventurer', aiBackend: 'plan' }
 
 export function loadSettings(): AppSettings {
   const raw = (readJson(paths.settings) ?? {}) as Partial<AppSettings>
   const name = typeof raw.characterName === 'string' ? raw.characterName.trim().slice(0, 40) : ''
-  return { characterName: name || DEFAULT_SETTINGS.characterName }
+  return {
+    characterName: name || DEFAULT_SETTINGS.characterName,
+    aiBackend: raw.aiBackend === 'api' ? 'api' : DEFAULT_SETTINGS.aiBackend
+  }
 }
 
 /** Drafts come from the window: keep only the fields we expect. */
@@ -59,7 +64,7 @@ export function registerIpc(service: LifeService, deps: { keys: Keys; analyzer: 
   ipcMain.handle(IPC.hevySync, async (e) => {
     if (syncing) throw new HevyError('A Hevy sync is already running.')
     const key = (await deps.keys.get('hevy')) ?? (deps.hevyFetch ? 'fake-key' : null) // fake Hevy needs no key
-    if (!key) throw new HevyError('No Hevy API key saved yet. Add one in Settings → API Keys.')
+    if (!key) throw new HevyError('No Hevy API key saved yet. Add one in Settings → Claude & keys.')
     syncing = true
     try {
       return await prepareHevySync(new HevyClient(key, deps.hevyFetch), service, (p) => e.sender.send(IPC.hevyProgress, p))
@@ -126,6 +131,8 @@ export function registerIpc(service: LifeService, deps: { keys: Keys; analyzer: 
     return DATA_DIR
   })
 
+  ipcMain.handle(IPC.claudePlanStatus, () => claudePlanStatus())
+
   ipcMain.handle(IPC.lookGet, () => sanitizeLook(readJson(paths.look)))
   ipcMain.handle(IPC.lookSave, (_e, look: unknown) => {
     const clean = sanitizeLook(look)
@@ -137,6 +144,7 @@ export function registerIpc(service: LifeService, deps: { keys: Keys; analyzer: 
   ipcMain.handle(IPC.settingsSave, (_e, patch: Partial<AppSettings>) => {
     const next = { ...loadSettings() }
     if (typeof patch?.characterName === 'string') next.characterName = patch.characterName.trim().slice(0, 40) || DEFAULT_SETTINGS.characterName
+    if (patch?.aiBackend === 'plan' || patch?.aiBackend === 'api') next.aiBackend = patch.aiBackend
     writeJson(paths.settings, next)
     return next
   })

@@ -2,7 +2,9 @@
 import { app, BrowserWindow, dialog, shell } from 'electron'
 import { mkdirSync } from 'node:fs'
 import { join } from 'node:path'
-import { claudeAnalyzer, testAnthropicKey } from './ai/claude'
+import type { Analyzer } from './ai/analyzer'
+import { apiAnalyzer, testAnthropicKey } from './ai/apiAnalyzer'
+import { planAnalyzer } from './ai/planAnalyzer'
 import { fakeAnalyzer } from './ai/fakeAnalyzer'
 import { DATA_DIR, paths } from './config'
 import { HevyClient } from './hevy/api'
@@ -96,9 +98,13 @@ function start(): void {
       if (name === 'anthropic') await testAnthropicKey(value)
       if (name === 'hevy') await new HevyClient(value).userInfo()
     })
+    // Settings → Claude & keys decides, for every request, whether your plan or your API key answers.
+    const viaApi = apiAnalyzer(() => keys.get('anthropic'))
+    const chosen: Analyzer = (input, rules, today) =>
+      (loadSettings().aiBackend === 'api' ? viaApi : planAnalyzer)(input, rules, today)
     registerIpc(service, {
       keys,
-      analyzer: process.env.LIFE_FAKE_AI === '1' ? fakeAnalyzer : claudeAnalyzer(() => keys.get('anthropic')),
+      analyzer: process.env.LIFE_FAKE_AI === '1' ? fakeAnalyzer : chosen,
       hevyFetch: process.env.LIFE_FAKE_HEVY === '1' ? fakeHevyFetch(fakeWorkouts()) : undefined
     })
   } catch (err) {

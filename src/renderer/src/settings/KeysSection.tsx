@@ -1,7 +1,8 @@
-// Settings → API Keys. A key is checked with its service, then saved encrypted in
-// ~/life-stats-data/secrets. This window never gets the key back: only "saved" and the last 4 characters.
+// Settings → Claude & keys. First: how Claude runs (your Claude plan, or a paid API key).
+// Then the keys: each is checked with its service, then saved encrypted in ~/life-stats-data/secrets.
+// This window never gets a key back: only "saved" and the last 4 characters.
 import { useEffect, useState } from 'react'
-import type { KeyName, KeysInfo } from '@shared/api'
+import type { AiBackend, ClaudePlanStatus, KeyName, KeysInfo } from '@shared/api'
 import { Panel } from '../components/Panel'
 import { errorText } from '../lib/errors'
 
@@ -9,7 +10,7 @@ const KEYS: { name: KeyName; label: string; help: string; url: string; placehold
   {
     name: 'anthropic',
     label: 'Anthropic (Claude)',
-    help: 'Lets Claude read what you type and the files you add. Make one at console.anthropic.com → API Keys. You pay per use; one message usually costs well under a cent.',
+    help: 'Only needed when Claude runs on an API key (above). Make one at console.anthropic.com → API Keys and add credit under Billing. You pay per use: about 1 to 3 cents per message, more for long documents.',
     url: 'https://console.anthropic.com/settings/keys',
     placeholder: 'sk-ant-…'
   },
@@ -30,7 +31,8 @@ export function KeysSection() {
   }, [])
 
   return (
-    <Panel title="Keys for Claude and Hevy" className="sheet settings-panel">
+    <Panel title="Claude and keys" className="sheet settings-panel">
+      <ClaudeChoice apiKeySaved={!!info?.anthropic.saved} />
       {!info && <div className="loading">Checking your keychain…</div>}
       {info && !info.keychain && (
         <div className="note error" role="alert">
@@ -48,6 +50,86 @@ export function KeysSection() {
         <code>life-stats-data/secrets</code>. This window never sees a saved key again, only its last four characters.
       </p>
     </Panel>
+  )
+}
+
+/** Your Claude plan (via Claude Code, no extra cost) or the paid API. Never changes by itself. */
+function ClaudeChoice({ apiKeySaved }: { apiKeySaved: boolean }) {
+  const [backend, setBackend] = useState<AiBackend | null>(null)
+  const [plan, setPlan] = useState<ClaudePlanStatus | null>(null)
+  const [checking, setChecking] = useState(false)
+
+  const check = async () => {
+    setChecking(true)
+    try {
+      setPlan(await window.life.claudePlanStatus())
+    } finally {
+      setChecking(false)
+    }
+  }
+
+  useEffect(() => {
+    window.life.settingsGet().then((s) => setBackend(s.aiBackend))
+    check()
+  }, [])
+
+  const choose = async (b: AiBackend) => setBackend((await window.life.settingsSave({ aiBackend: b })).aiBackend)
+
+  const options: { id: AiBackend; label: string }[] = [
+    { id: 'plan', label: 'Your Claude plan' },
+    { id: 'api', label: 'API key' }
+  ]
+
+  return (
+    <div className="key-row">
+      <div className="field">
+        <span className="field-label">How Claude runs</span>
+        <div className="segmented" role="radiogroup" aria-label="How Claude runs">
+          {options.map((o) => (
+            <button key={o.id} role="radio" aria-checked={backend === o.id} className={backend === o.id ? 'on' : ''} disabled={!backend} onClick={() => choose(o.id)}>
+              {o.label}
+            </button>
+          ))}
+        </div>
+      </div>
+      {backend === 'plan' && (
+        <>
+          {(checking || !plan) && <div className="loading">Looking for Claude Code…</div>}
+          {!checking && plan?.loggedIn && (
+            <div className="note ok" role="status">
+              <span>
+                Claude Code {plan.version} is logged in{plan.plan ? ` (${plan.plan[0].toUpperCase()}${plan.plan.slice(1)} plan)` : ''}. Ready to go.
+              </span>
+            </div>
+          )}
+          {!checking && plan && !plan.loggedIn && (
+            <div className="note error" role="alert">
+              <span className="pre-line">{plan.problem}</span>
+              <button className="text-btn" onClick={check}>
+                Check again
+              </button>
+            </div>
+          )}
+          <p className="faint small">
+            Uses the Claude Code program with your Claude Pro or Max account. No extra cost: it counts toward your plan's usage
+            limits. Claude only gets your message (or the one file you add) and can't touch anything else on your computer.
+          </p>
+        </>
+      )}
+      {backend === 'api' && (
+        <>
+          {!apiKeySaved && (
+            <div className="note error" role="alert">
+              <span>No Anthropic key saved yet. Add one below, or switch back to your Claude plan.</span>
+            </div>
+          )}
+          <p className="faint small">
+            Uses your Anthropic key below. Billed separately from any Claude subscription: about 1 to 3 cents per message, more
+            for long documents.
+          </p>
+        </>
+      )}
+    </div>
   )
 }
 

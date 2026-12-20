@@ -45,7 +45,7 @@ export class HevyClient {
     } catch {
       throw new HevyError('Could not reach Hevy. Check your internet connection.')
     }
-    if (res.status === 401 || res.status === 403) throw new HevyError('Hevy refused the API key. Check it in Settings → API Keys (it needs Hevy Pro).')
+    if (res.status === 401 || res.status === 403) throw new HevyError('Hevy refused the API key. Check it in Settings → Claude & keys (it needs Hevy Pro).')
     if (res.status === 429) throw new HevyError('Hevy is limiting requests right now. Try again in a minute.')
     if (!res.ok) throw new HevyError(`Hevy API error ${res.status}.`)
     return (await res.json()) as T

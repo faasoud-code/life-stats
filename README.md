@@ -55,15 +55,28 @@ To try the app with example data without touching your own, run `LIFE_DEMO=1 npm
 Settings → General → **Open data folder** opens it. To start over, close the app and delete the folder.
 This folder is outside the code folder, so it can never be committed to Git.
 
+## Connecting Claude
+
+Claude reads what you type and the files you add. Choose how it runs in **Settings → Claude & keys**:
+
+- **Your Claude plan (default, no extra cost).** Life Stats uses the [Claude Code](https://claude.com/claude-code)
+  program with your Claude Pro or Max account, the same way Milky Vault does. Install it once
+  (`curl -fsSL https://claude.ai/install.sh | bash` on Linux, `irm https://claude.ai/install.ps1 | iex` in PowerShell
+  on Windows), run `claude` in a terminal and log in. Each message counts toward your plan's normal usage limits.
+  Claude Code runs locked down: in an empty temporary folder, with no shell, web or editing tools, and at most
+  permission to read the one file you uploaded.
+- **API key (optional, pay per use).** Create a key at
+  [console.anthropic.com → API Keys](https://console.anthropic.com/settings/keys), add credit under Billing, and
+  paste the key in. This is billed separately from any Claude subscription: roughly 1 to 3 cents per message,
+  more for long documents. The app never switches to the API by itself.
+
 ## Adding your API keys
 
-Go to **Settings → API Keys**.
+Go to **Settings → Claude & keys**.
 
-- **Anthropic (Claude)** is needed for typed messages and document uploads. Create a key at
-  [console.anthropic.com → API Keys](https://console.anthropic.com/settings/keys) and paste it in. The app checks
-  the key, then saves it **encrypted** with your system keychain (GNOME Keyring/KWallet on Linux, the Windows
-  credential protection on Windows) in `~/life-stats-data/secrets`. You pay Anthropic per use. One message costs
-  well under a cent.
+- **Anthropic (Claude)** is only needed if you choose "API key" above. The app checks the key, then saves it
+  **encrypted** with your system keychain (GNOME Keyring/KWallet on Linux, the Windows credential protection on
+  Windows) in `~/life-stats-data/secrets`.
 - **Hevy** is optional, for syncing workouts (see below). API keys come with **Hevy Pro**: log in at
   [developers.hevy.com → API key & webhooks](https://developers.hevy.com/api-key) and copy your key. The app
   checks it with Hevy before saving it, encrypted, just like the Anthropic key.

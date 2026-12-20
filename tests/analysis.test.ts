@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { DEFAULT_RULES, mergeRules } from '@shared/rules'
 import { analysisSchema, systemPrompt, toDrafts } from '../src/main/ai/analysis'
-import type { Analyzer } from '../src/main/ai/claude'
+import type { Analyzer } from '../src/main/ai/analyzer'
 import { analyzeText } from '../src/main/ai/inputs'
 import { openDb } from '../src/main/db'
 import { LifeService } from '../src/main/service'
@@ -108,8 +108,8 @@ describe('analyzeText', () => {
 
   it('sends your text and refuses empty messages', async () => {
     let seen = ''
-    const spy: Analyzer = async (content) => {
-      seen = content.map((c) => (c.type === 'text' ? c.text : '')).join()
+    const spy: Analyzer = async (input) => {
+      seen = input.text
       return { entries: [], facts: [], comment: 'Nothing to count.' }
     }
     const a = await analyzeText(spy, service(), '  hi  ', TODAY)

@@ -34,7 +34,8 @@ export function QuestInput({ onProposal, onUpload, onHevy, onOpenKeys }: Props) 
     }
   }
 
-  const needsKey = note?.kind === 'error' && /API Keys/.test(note.text)
+  // Errors that are fixed in Settings → Claude & keys (missing key, Claude Code not installed or logged in).
+  const needsSettings = note?.kind === 'error' && /Claude & keys|Claude Code/.test(note.text)
 
   return (
     <div className={`entry ${busy ? 'busy' : ''}`}>
@@ -73,10 +74,10 @@ export function QuestInput({ onProposal, onUpload, onHevy, onOpenKeys }: Props) 
       </div>
       {note && (
         <div className={`note ${note.kind}`} role={note.kind === 'error' ? 'alert' : 'status'}>
-          <span>{note.text}</span>
-          {needsKey && (
+          <span className="pre-line">{note.text}</span>
+          {needsSettings && (
             <button className="text-btn" onClick={onOpenKeys}>
-              Open API keys
+              Open settings
             </button>
           )}
           <button className="text-btn dismiss" onClick={() => setNote(null)} aria-label="Dismiss">

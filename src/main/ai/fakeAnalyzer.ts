@@ -1,6 +1,6 @@
 // Developer helper (LIFE_FAKE_AI=1): a pretend Claude that recognises a few keywords.
 // Lets screenshots and manual tests run without an API key or any cost. Never used otherwise.
-import type { Analyzer } from './claude'
+import type { Analyzer } from './analyzer'
 
 const PATTERNS: [RegExp, string, number, string, string][] = [
   [/\b(ran|run|jog)/i, 'END', 40, 'run_5k', 'Run'],
@@ -11,8 +11,8 @@ const PATTERNS: [RegExp, string, number, string, string][] = [
   [/\b(friends|party|talk|present)/i, 'CHA', 20, 'social_time', 'Social time']
 ]
 
-export const fakeAnalyzer: Analyzer = async (content, _rules, today) => {
-  if (content.some((c) => c.type === 'document' || c.type === 'image')) {
+export const fakeAnalyzer: Analyzer = async (input, _rules, today) => {
+  if (input.file) {
     await new Promise((r) => setTimeout(r, 300))
     return {
       entries: [{ day: today, summary: 'Health checkup results', is_workout: false, changes: [{ stat: 'VIT', xp: 40, activity: 'health_checkup', reason: 'Got a checkup' }] }],
@@ -20,7 +20,7 @@ export const fakeAnalyzer: Analyzer = async (content, _rules, today) => {
       comment: '(fake AI) Pretended to read the document.'
     }
   }
-  const text = content.map((c) => (c.type === 'text' ? c.text : '')).join(' ')
+  const text = input.text
   await new Promise((r) => setTimeout(r, 300))
   const changes = PATTERNS.filter(([re]) => re.test(text)).map(([, stat, xp, activity, reason]) => ({ stat, xp, activity, reason }))
   return {

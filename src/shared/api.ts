@@ -19,6 +19,7 @@ export const IPC = {
   hevySync: 'hevy:sync',
   /** Node → window: Hevy sync progress. */
   hevyProgress: 'hevy:progress',
+  claudePlanStatus: 'ai:plan-status',
   keysInfo: 'keys:info',
   keySave: 'keys:save',
   keyRemove: 'keys:remove',
@@ -63,9 +64,27 @@ export interface HevySyncResult {
   alreadyImported: number
 }
 
+/**
+ * How Claude runs: 'plan' = your Claude Pro/Max plan through the Claude Code program (no extra cost),
+ * 'api' = the Anthropic API with your own key (pay per use). The app never switches by itself.
+ */
+export type AiBackend = 'plan' | 'api'
+
+/** Is Claude Code installed and logged in? (for the 'plan' backend) */
+export interface ClaudePlanStatus {
+  installed: boolean
+  loggedIn: boolean
+  /** e.g. "pro", "max". */
+  plan?: string
+  version?: string
+  /** What's wrong and how to fix it, when it can't be used. */
+  problem?: string
+}
+
 /** General settings (settings.json). API keys are NOT here: they are stored encrypted, separately. */
 export interface AppSettings {
   characterName: string
+  aiBackend: AiBackend
 }
 
 export interface LifeApi {
@@ -92,6 +111,8 @@ export interface LifeApi {
   /** Fetches your Hevy workouts and returns drafts for the ones not imported yet (not saved). */
   hevySync(): Promise<HevySyncResult>
   onHevyProgress(callback: (p: { page: number; pageCount: number }) => void): () => void
+  /** Checks whether Claude Code is installed and logged in. */
+  claudePlanStatus(): Promise<ClaudePlanStatus>
   keysInfo(): Promise<KeysInfo>
   /** Checks the key with the service first; throws a friendly error if it doesn't work. */
   keySave(name: KeyName, value: string): Promise<KeysInfo>

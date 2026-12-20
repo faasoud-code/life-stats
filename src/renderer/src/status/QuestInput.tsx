@@ -5,9 +5,10 @@ import { errorText } from '../lib/errors'
 
 interface Props {
   onProposal: (a: Analysis) => void
+  onUpload: () => void
 }
 
-export function QuestInput({ onProposal }: Props) {
+export function QuestInput({ onProposal, onUpload }: Props) {
   const [text, setText] = useState('')
   const [busy, setBusy] = useState(false)
   const [note, setNote] = useState<{ kind: 'info' | 'error'; text: string } | null>(null)
@@ -48,9 +49,14 @@ export function QuestInput({ onProposal }: Props) {
             }
           }}
         />
-        <button className="btn primary" onClick={send} disabled={busy || !text.trim()}>
-          {busy ? 'Thinking…' : 'Log it'}
-        </button>
+        <div className="quest-buttons">
+          <button className="btn primary" onClick={send} disabled={busy || !text.trim()}>
+            {busy ? 'Thinking…' : 'Log it'}
+          </button>
+          <button className="btn" onClick={onUpload} disabled={busy} title="PDF, image, CSV or text file. You can also drop files anywhere on the window.">
+            Upload file
+          </button>
+        </div>
       </div>
       {busy && <div className="quest-busy">Claude is reading your message…</div>}
       {note && <div className={`quest-note ${note.kind}`}>{note.text}</div>}

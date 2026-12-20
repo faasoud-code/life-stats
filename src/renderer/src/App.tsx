@@ -24,6 +24,7 @@ declare global {
     /** Test helpers for screenshots. */
     __tab?: (tab: Tab, section?: SettingsSection) => void
     __review?: (drafts: Draft[]) => void
+    __upload?: (paths: string[]) => void
   }
 }
 
@@ -36,6 +37,9 @@ export function App({ initialLook }: { initialLook: LookSettings }) {
   const [review, setReview] = useState<{ drafts: Draft[]; title?: string } | null>(null)
   const [saving, setSaving] = useState(false)
   const [report, setReport] = useState<ChangeReport | null>(null)
+  const [reading, setReading] = useState<string[] | null>(null)
+  const [dragging, setDragging] = useState(false)
+  const [notice, setNotice] = useState<string | null>(null)
 
   const reload = useCallback(() => {
     Promise.all([window.life.getCharacter(), window.life.getRules()])
@@ -67,6 +71,35 @@ export function App({ initialLook }: { initialLook: LookSettings }) {
     }
   }
 
+  /** Documents: Claude reads them, then you confirm the proposal like any other input. */
+  const analyzeFiles = useCallback(
+    async (paths: string[]) => {
+      if (!paths.length) return
+      setReading(paths.map((p) => p.split(/[\\/]/).pop() ?? p))
+      setNotice(null)
+      try {
+        const a = await window.life.analyzeFiles(paths)
+        const msgs = [...a.errors, ...(a.drafts.length ? [] : [a.comment || 'Nothing in these files earns XP.'])]
+        if (msgs.length) setNotice(msgs.join('\n'))
+        if (a.drafts.length) await startReview(a.drafts, a.drafts.length > 1 ? `From your files (${a.drafts.length} entries)` : 'From your file')
+      } catch (e) {
+        setNotice(errorText(e))
+      } finally {
+        setReading(null)
+      }
+    },
+    [startReview]
+  )
+
+  const pickFiles = async () => analyzeFiles(await window.life.pickFiles())
+
+  const onDrop = (e: React.DragEvent) => {
+    e.preventDefault()
+    setDragging(false)
+    const paths = [...e.dataTransfer.files].map((f) => window.life.pathForFile(f)).filter(Boolean)
+    analyzeFiles(paths)
+  }
+
   const showReport = useCallback(
     (r: ChangeReport) => {
       setReport(r)
@@ -82,11 +115,21 @@ export function App({ initialLook }: { initialLook: LookSettings }) {
       setTab(t)
     }
     window.__review = (d) => void startReview(d)
+    window.__upload = (p) => void analyzeFiles(p)
     return window.life.onChanged(reload)
-  }, [reload, startReview])
+  }, [reload, startReview, analyzeFiles])
 
   return (
-    <div className="app">
+    <div
+      className="app"
+      onDragOver={(e) => {
+        if (![...e.dataTransfer.types].includes('Files')) return
+        e.preventDefault()
+        setDragging(true)
+      }}
+      onDragLeave={(e) => e.currentTarget === e.target && setDragging(false)}
+      onDrop={onDrop}
+    >
       <nav className="tabbar">
         <div className="brand">LIFE STATS</div>
         {TABS.map((t) => (
@@ -103,8 +146,13 @@ export function App({ initialLook }: { initialLook: LookSettings }) {
             {error}
           </div>
         )}
+        {notice && (
+          <div className="notice-box" onClick={() => setNotice(null)} title="Click to close">
+            {notice}
+          </div>
+        )}
         {tab === 'status' && character && (
-          <StatsWindow character={character} onProposal={(a) => startReview(a.drafts, "Claude's proposal")} />
+          <StatsWindow character={character} onProposal={(a) => startReview(a.drafts, "Claude's proposal")} onUpload={pickFiles} />
         )}
         {tab === 'log' && rules && <LogScreen rules={rules} onReport={showReport} onReview={(d) => startReview(d, 'Add by hand')} />}
         {tab === 'settings' && <SettingsScreen initialLook={initialLook} onSaved={reload} initialSection={settingsSection} />}
@@ -113,6 +161,20 @@ export function App({ initialLook }: { initialLook: LookSettings }) {
         <DraftReview drafts={review.drafts} rules={rules} title={review.title} busy={saving} onConfirm={confirm} onCancel={() => setReview(null)} />
       )}
       {report && <ReportPopup report={report} onClose={() => setReport(null)} />}
+      {(dragging || reading) && (
+        <div className="drop-overlay">
+          <div className="drop-box">
+            {reading ? (
+              <>
+                <div className="quest-busy">Claude is reading…</div>
+                <div className="muted">{reading.join(', ')}</div>
+              </>
+            ) : (
+              <>Drop PDFs, images, CSV or text files to log them</>
+            )}
+          </div>
+        </div>
+      )}
     </div>
   )
 }

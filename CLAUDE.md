@@ -25,7 +25,9 @@ keep files small and well named, comment the "why".
 - `src/main/ai/`: `claude.ts` = the ONLY place that calls the API (@anthropic-ai/sdk, model `claude-opus-5-5`, beta
   stream, `output_config.format` json_schema + effort low, server-side fallbacks, cached system prompt; friendly
   errors). `analysis.ts` = system prompt + schema (stat enum from rules) + `toDrafts()` (defensive parsing).
-  `inputs.ts` = text → drafts (clamped preview). `fakeAnalyzer.ts` = keyword fake for `LIFE_FAKE_AI=1` (screenshots,
+  `inputs.ts` = text → drafts (clamped preview). `files.ts` = uploads: PDF → document block, images → image block,
+  CSV/TXT/MD/JSON → text document; size limits throw (never truncate); copy to `uploads/<day>-<hash8>-<name>`;
+  externalId `sha256:<hash>` (`#n` per daily entry) so the same file can't count twice. `fakeAnalyzer.ts` = keyword fake for `LIFE_FAKE_AI=1` (screenshots,
   no cost). Tests inject an `Analyzer` function; never call the real API in tests.
 - Keys: `secrets.ts` (copied from milky-vault: Electron safeStorage, encrypted files in `~/life-stats-data/secrets`,
   refuses to save without a keychain), `keys.ts` (test-then-save; window only sees saved + last 4 chars).
@@ -48,7 +50,7 @@ keep files small and well named, comment the "why".
   (exact versions pinned via .npmrc).
 - Verify UI changes with the screenshot helper (after `npm run build`), always with a scratch data folder:
   `LIFE_STATS_DATA_DIR=/tmp/x LIFE_SCREENSHOT=/path/shot.png [LIFE_SCREENSHOT_EVAL="__tab('log')"] npx electron .`
-  (`__review([draft])` opens the confirm dialog, `__tab('settings','keys')`). Add `LIFE_FAKE_AI=1` to try
+  (`__review([draft])` opens the confirm dialog, `__tab('settings','keys')`, `__upload(['/path/file.pdf'])`). Add `LIFE_FAKE_AI=1` to try
   `window.life.analyzeText('...')` without an API key.
 - Check: `npm test && npm run typecheck && npm run build`.
 
@@ -56,7 +58,7 @@ keep files small and well named, comment the "why".
 1. project, GitHub repo + workflows, Stats Window with fake data, Settings → Look  ← done
 2. SQLite database + event log (undo)  ← done
 3. free-text updates through Claude (structured output, confirm/edit, clamped)  ← done (not yet tested with a real key)
-4. document uploads (PDF, images, CSV, text)
+4. document uploads (PDF, images, CSV, text)  ← done
 5. Hevy sync (dedupe by workout id, bulk history import)
 6. history: charts per stat + level-up feed
 7. Settings (API keys encrypted via safeStorage in ~/life-stats-data/secrets) + first release

@@ -962,9 +962,13 @@ input[type='date'].text-input {
   border-color: var(--accent);
   box-shadow: 0 0 0 1px var(--accent);
 }
+.quest-buttons {
+  display: grid;
+  gap: 6px;
+}
 .quest-row .btn {
   white-space: nowrap;
-  min-width: 110px;
+  min-width: 120px;
 }
 .quest-busy {
   color: var(--accent);
@@ -1006,4 +1010,42 @@ input[type='date'].text-input {
 }
 a {
   color: var(--accent);
+}
+
+.notice-box {
+  white-space: pre-line;
+  border: 1px solid var(--gold);
+  color: var(--gold);
+  padding: 10px 14px;
+  margin-bottom: 16px;
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+.drop-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  background: rgba(0, 0, 0, 0.55);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+.drop-box {
+  border: 2px dashed var(--accent);
+  background: var(--panel);
+  padding: 40px 60px;
+  border-radius: var(--radius);
+  font-family: var(--title-font);
+  letter-spacing: var(--title-spacing);
+  color: var(--accent);
+  text-align: center;
+  display: grid;
+  gap: 10px;
+}
+.draft-details {
+  margin-top: 6px;
+}
+.draft-details summary {
+  cursor: pointer;
 }

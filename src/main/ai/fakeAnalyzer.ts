@@ -12,6 +12,14 @@ const PATTERNS: [RegExp, string, number, string, string][] = [
 ]
 
 export const fakeAnalyzer: Analyzer = async (content, _rules, today) => {
+  if (content.some((c) => c.type === 'document' || c.type === 'image')) {
+    await new Promise((r) => setTimeout(r, 300))
+    return {
+      entries: [{ day: today, summary: 'Health checkup results', is_workout: false, changes: [{ stat: 'VIT', xp: 40, activity: 'health_checkup', reason: 'Got a checkup' }] }],
+      facts: ['(fake AI) Example fact from the document'],
+      comment: '(fake AI) Pretended to read the document.'
+    }
+  }
   const text = content.map((c) => (c.type === 'text' ? c.text : '')).join(' ')
   await new Promise((r) => setTimeout(r, 300))
   const changes = PATTERNS.filter(([re]) => re.test(text)).map(([, stat, xp, activity, reason]) => ({ stat, xp, activity, reason }))

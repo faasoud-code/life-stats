@@ -12,6 +12,8 @@ export const IPC = {
   commitDrafts: 'draft:commit',
   setUndone: 'entries:undo',
   analyzeText: 'ai:analyze-text',
+  analyzeFiles: 'ai:analyze-files',
+  pickFiles: 'files:pick',
   keysInfo: 'keys:info',
   keySave: 'keys:save',
   keyRemove: 'keys:remove',
@@ -41,6 +43,11 @@ export interface Analysis {
   comment: string
 }
 
+export interface FileAnalysis extends Analysis {
+  /** Files that could not be read (wrong type, too big, already uploaded...), with the reason. */
+  errors: string[]
+}
+
 /** General settings (settings.json). API keys are NOT here: they are stored encrypted, separately. */
 export interface AppSettings {
   characterName: string
@@ -59,6 +66,12 @@ export interface LifeApi {
   setUndone(entryId: number, undone: boolean): Promise<ChangeReport>
   /** Sends a message like "ran 5k and read 40 pages" to Claude and returns proposed changes (not saved). */
   analyzeText(text: string): Promise<Analysis>
+  /** Sends documents to Claude (one by one) and returns all proposed changes (not saved). */
+  analyzeFiles(paths: string[]): Promise<FileAnalysis>
+  /** Opens the "choose files" dialog. Returns the chosen paths (empty if cancelled). */
+  pickFiles(): Promise<string[]>
+  /** The real path of a file dropped onto the window. */
+  pathForFile(file: File): string
   keysInfo(): Promise<KeysInfo>
   /** Checks the key with the service first; throws a friendly error if it doesn't work. */
   keySave(name: KeyName, value: string): Promise<KeysInfo>

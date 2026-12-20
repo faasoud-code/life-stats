@@ -154,6 +154,14 @@ export class Store {
     return new Set(rows.map((r) => r.external_id))
   }
 
+  /** External ids that start with a prefix (e.g. a file fingerprint shared by several daily entries). */
+  externalIdsWithPrefix(source: string, prefix: string): string[] {
+    const rows = this.db
+      .prepare("SELECT external_id FROM entries WHERE source = ? AND (external_id = ? OR external_id LIKE ? ESCAPE '\\')")
+      .all(source, prefix, prefix.replace(/[\\%_]/g, (c) => '\\' + c) + '#%') as { external_id: string }[]
+    return rows.map((r) => r.external_id)
+  }
+
   kvGet<T>(key: string): T | undefined {
     const row = this.db.prepare('SELECT value FROM kv WHERE key = ?').get(key) as { value: string } | undefined
     if (!row) return undefined

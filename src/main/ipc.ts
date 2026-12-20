@@ -1,13 +1,15 @@
 // Answers the window's requests (see LifeApi in src/shared/api.ts).
-import { ipcMain, shell } from 'electron'
+import { BrowserWindow, dialog, ipcMain, shell } from 'electron'
 import { mkdirSync } from 'node:fs'
-import { IPC, type AppSettings, type KeyName } from '@shared/api'
+import { basename } from 'node:path'
+import { IPC, type AppSettings, type FileAnalysis, type KeyName } from '@shared/api'
 import { dayOf } from '@shared/character'
 import { sanitizeLook } from '@shared/look'
 import type { Draft } from '@shared/types'
 import { DATA_DIR, paths } from './config'
 import { readJson, writeJson } from './jsonFile'
 import type { Analyzer } from './ai/claude'
+import { analyzeFile, UPLOAD_EXTENSIONS } from './ai/files'
 import { analyzeText } from './ai/inputs'
 import type { Keys } from './keys'
 import type { LifeService } from './service'
@@ -51,6 +53,33 @@ const keyName = (n: unknown): KeyName => {
 
 export function registerIpc(service: LifeService, deps: { keys: Keys; analyzer: Analyzer }): void {
   ipcMain.handle(IPC.analyzeText, (_e, text: unknown) => analyzeText(deps.analyzer, service, String(text ?? ''), dayOf(new Date())))
+  ipcMain.handle(IPC.analyzeFiles, async (_e, files: unknown) => {
+    const list = (Array.isArray(files) ? files : []).filter((p): p is string => typeof p === 'string').slice(0, 20)
+    const out: FileAnalysis = { drafts: [], facts: [], comment: '', errors: [] }
+    const comments: string[] = []
+    for (const path of list) {
+      try {
+        const a = await analyzeFile(deps.analyzer, service, paths.uploads, path, dayOf(new Date()))
+        out.drafts.push(...a.drafts)
+        out.facts.push(...a.facts)
+        if (a.comment) comments.push(list.length > 1 ? `${basename(path)}: ${a.comment}` : a.comment)
+      } catch (err) {
+        out.errors.push((err as Error).message)
+      }
+    }
+    out.comment = comments.join('\n')
+    return out
+  })
+  ipcMain.handle(IPC.pickFiles, async (e) => {
+    const win = BrowserWindow.fromWebContents(e.sender)
+    const opts = {
+      title: 'Upload documents',
+      properties: ['openFile', 'multiSelections'] as ('openFile' | 'multiSelections')[],
+      filters: [{ name: 'Documents', extensions: UPLOAD_EXTENSIONS }]
+    }
+    const r = win ? await dialog.showOpenDialog(win, opts) : await dialog.showOpenDialog(opts)
+    return r.canceled ? [] : r.filePaths
+  })
   ipcMain.handle(IPC.keysInfo, () => deps.keys.info())
   ipcMain.handle(IPC.keySave, (_e, name: unknown, value: unknown) => deps.keys.save(keyName(name), String(value ?? '')))
   ipcMain.handle(IPC.keyRemove, (_e, name: unknown) => deps.keys.remove(keyName(name)))

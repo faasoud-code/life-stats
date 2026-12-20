@@ -48,6 +48,12 @@ export function DraftReview({ drafts: initial, rules, title = 'Confirm changes',
               <input type="date" className="text-input draft-day" value={d.day} onChange={(e) => e.target.value && update(i, { ...d, day: e.target.value })} />
             </div>
             {d.comment && <p className="draft-comment">{d.comment}</p>}
+            {d.source === 'file' && d.details && (
+              <details className="draft-details">
+                <summary className="muted small">What Claude found</summary>
+                <pre className="details-text">{d.details}</pre>
+              </details>
+            )}
             {d.changes.length === 0 && <p className="muted">No stat changes found.</p>}
             <ul className="change-list">
               {d.changes.map((c, k) => (

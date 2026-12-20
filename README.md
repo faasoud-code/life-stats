@@ -49,6 +49,7 @@ Everything personal is in the **`life-stats-data`** folder in your home folder
 | `rules.json`  | your stat list and XP rules (see below) |
 | `look.json`   | your look settings (Settings → Look) |
 | `settings.json` | general settings such as your character name |
+| `uploads/`    | copies of the documents you uploaded |
 | `secrets/`    | your API keys, encrypted with your system keychain |
 
 To try the app with example data without touching your own, run `LIFE_DEMO=1 npm run dev`. The example data lives only in memory.
@@ -76,6 +77,19 @@ On the **Status** screen, type what you did, for example *"ran 5k this morning a
 change, a suggested amount of XP and a short reason. You see the proposal first and can change the numbers,
 remove a change, add one, or change the day. **Nothing is saved until you press Confirm.** The XP rules
 (caps and diminishing returns) always have the final say, so one message can never give you ten levels.
+
+## Uploading documents
+
+Click **Upload file** on the Status screen, or drop files anywhere on the window. Supported: **PDF**, images
+(**PNG, JPG, WebP, GIF**), **CSV** and text files (**TXT, MD, JSON, TSV**). Examples: blood work, a sleep export,
+a reading list or a certificate. Claude pulls out the relevant facts and proposes stat changes, which you
+confirm just like a typed message. An export covering several days becomes one entry per day.
+
+- A copy of each file is kept in `~/life-stats-data/uploads`, so the Log can always point back to it.
+- The same file can't be counted twice. The app recognizes it by its fingerprint.
+- Limits: PDFs up to 30 MB, images up to 5 MB, text files up to 400,000 characters. Bigger files are refused
+  with a message. They are never silently cut short.
+- Health documents only get modest Vitality XP. Claude doesn't give medical advice.
 
 ## The Log and undo
 

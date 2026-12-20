@@ -1,5 +1,5 @@
 // The safe bridge: gives the window exactly the functions in LifeApi, nothing more.
-import { contextBridge, ipcRenderer } from 'electron'
+import { contextBridge, ipcRenderer, webUtils } from 'electron'
 import { IPC, type LifeApi } from '@shared/api'
 
 const api: LifeApi = {
@@ -10,6 +10,9 @@ const api: LifeApi = {
   commitDrafts: (drafts) => ipcRenderer.invoke(IPC.commitDrafts, drafts),
   setUndone: (entryId, undone) => ipcRenderer.invoke(IPC.setUndone, entryId, undone),
   analyzeText: (text) => ipcRenderer.invoke(IPC.analyzeText, text),
+  analyzeFiles: (paths) => ipcRenderer.invoke(IPC.analyzeFiles, paths),
+  pickFiles: () => ipcRenderer.invoke(IPC.pickFiles),
+  pathForFile: (file) => webUtils.getPathForFile(file),
   keysInfo: () => ipcRenderer.invoke(IPC.keysInfo),
   keySave: (name, value) => ipcRenderer.invoke(IPC.keySave, name, value),
   keyRemove: (name) => ipcRenderer.invoke(IPC.keyRemove, name),

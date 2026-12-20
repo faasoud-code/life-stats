@@ -1,11 +1,15 @@
 // Answers the window's requests (see LifeApi in src/shared/api.ts).
 import { ipcMain, shell } from 'electron'
 import { mkdirSync } from 'node:fs'
-import { IPC, type AppSettings } from '@shared/api'
+import { IPC, type AppSettings, type KeyName } from '@shared/api'
+import { dayOf } from '@shared/character'
 import { sanitizeLook } from '@shared/look'
 import type { Draft } from '@shared/types'
 import { DATA_DIR, paths } from './config'
 import { readJson, writeJson } from './jsonFile'
+import type { Analyzer } from './ai/claude'
+import { analyzeText } from './ai/inputs'
+import type { Keys } from './keys'
 import type { LifeService } from './service'
 
 const DEFAULT_SETTINGS: AppSettings = { characterName: 'Adventurer' }
@@ -40,7 +44,17 @@ function cleanDraft(raw: unknown): Draft {
   }
 }
 
-export function registerIpc(service: LifeService): void {
+const keyName = (n: unknown): KeyName => {
+  if (n !== 'anthropic' && n !== 'hevy') throw new Error('Unknown key')
+  return n
+}
+
+export function registerIpc(service: LifeService, deps: { keys: Keys; analyzer: Analyzer }): void {
+  ipcMain.handle(IPC.analyzeText, (_e, text: unknown) => analyzeText(deps.analyzer, service, String(text ?? ''), dayOf(new Date())))
+  ipcMain.handle(IPC.keysInfo, () => deps.keys.info())
+  ipcMain.handle(IPC.keySave, (_e, name: unknown, value: unknown) => deps.keys.save(keyName(name), String(value ?? '')))
+  ipcMain.handle(IPC.keyRemove, (_e, name: unknown) => deps.keys.remove(keyName(name)))
+
   ipcMain.handle(IPC.getRules, () => service.rules())
   ipcMain.handle(IPC.getCharacter, () => service.character())
   ipcMain.handle(IPC.listEntries, (_e, limit?: number, offset?: number) =>

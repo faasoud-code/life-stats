@@ -11,6 +11,10 @@ export const IPC = {
   previewDraft: 'draft:preview',
   commitDrafts: 'draft:commit',
   setUndone: 'entries:undo',
+  analyzeText: 'ai:analyze-text',
+  keysInfo: 'keys:info',
+  keySave: 'keys:save',
+  keyRemove: 'keys:remove',
   openDataFolder: 'data:open',
   lookGet: 'look:get',
   lookSave: 'look:save',
@@ -19,6 +23,23 @@ export const IPC = {
   /** Node → window: the data changed, reload. */
   changed: 'data:changed'
 } as const
+
+export type KeyName = 'anthropic' | 'hevy'
+
+export interface KeysInfo {
+  /** False when no OS keychain is available: keys can't be saved safely. */
+  keychain: boolean
+  anthropic: { saved: boolean; hint: string | null }
+  hevy: { saved: boolean; hint: string | null }
+}
+
+/** What Claude proposed for a message or a file. Nothing is saved yet. */
+export interface Analysis {
+  drafts: Draft[]
+  facts: string[]
+  /** Claude's short note (also explains when nothing earned XP). */
+  comment: string
+}
 
 /** General settings (settings.json). API keys are NOT here: they are stored encrypted, separately. */
 export interface AppSettings {
@@ -36,6 +57,12 @@ export interface LifeApi {
   commitDrafts(drafts: Draft[]): Promise<ChangeReport>
   /** Undo (true) or redo (false) an entry. */
   setUndone(entryId: number, undone: boolean): Promise<ChangeReport>
+  /** Sends a message like "ran 5k and read 40 pages" to Claude and returns proposed changes (not saved). */
+  analyzeText(text: string): Promise<Analysis>
+  keysInfo(): Promise<KeysInfo>
+  /** Checks the key with the service first; throws a friendly error if it doesn't work. */
+  keySave(name: KeyName, value: string): Promise<KeysInfo>
+  keyRemove(name: KeyName): Promise<KeysInfo>
   /** Opens ~/life-stats-data in the file manager. Returns the path. */
   openDataFolder(): Promise<string>
   lookGet(): Promise<LookSettings>

@@ -28,7 +28,9 @@ body {
 }
 
 button,
-input {
+input,
+textarea,
+select {
   font: inherit;
   color: inherit;
 }
@@ -932,4 +934,76 @@ input[type='date'].text-input {
   color: var(--muted);
   max-height: 240px;
   overflow: auto;
+}
+
+/* ---------- Quest input ---------- */
+
+.status-input {
+  grid-column: 1 / -1;
+}
+.quest-input {
+  display: grid;
+  gap: 6px;
+}
+.quest-row {
+  display: flex;
+  gap: 10px;
+  align-items: stretch;
+}
+.quest-row textarea {
+  flex: 1;
+  resize: none;
+  min-width: 0;
+  font-size: 1em;
+}
+.quest-row textarea:focus,
+.text-input:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent);
+}
+.quest-row .btn {
+  white-space: nowrap;
+  min-width: 110px;
+}
+.quest-busy {
+  color: var(--accent);
+  font-size: 0.9em;
+}
+[data-effects='on'] .quest-busy {
+  animation: blink 1.2s ease-in-out infinite;
+}
+@keyframes blink {
+  50% {
+    opacity: 0.4;
+  }
+}
+.quest-note {
+  font-size: 0.9em;
+  padding: 6px 10px;
+  border-left: 3px solid var(--muted);
+  color: var(--muted);
+}
+.quest-note.error {
+  border-color: var(--bad);
+  color: var(--bad);
+}
+
+.key-row {
+  display: grid;
+  gap: 8px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid color-mix(in srgb, var(--border) 30%, transparent);
+}
+.key-row p {
+  margin: 0;
+}
+.key-input {
+  flex: 1;
+}
+.key-saved {
+  color: var(--good);
+}
+a {
+  color: var(--accent);
 }

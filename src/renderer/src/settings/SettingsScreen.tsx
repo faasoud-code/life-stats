@@ -5,21 +5,30 @@ import type { AppSettings } from '@shared/api'
 import { DEFAULT_LOOK, PRESET_IDS, type LookSettings } from '@shared/look'
 import { Panel } from '../components/Panel'
 import { PRESETS, applyLook } from '../theme/presets'
+import { KeysSection } from './KeysSection'
 
-type Section = 'look' | 'general'
+type Section = 'look' | 'keys' | 'general'
+const SECTIONS: { id: Section; label: string }[] = [
+  { id: 'look', label: 'Look' },
+  { id: 'keys', label: 'API Keys' },
+  { id: 'general', label: 'General' }
+]
 
-export function SettingsScreen({ initialLook, onSaved }: { initialLook: LookSettings; onSaved: () => void }) {
-  const [section, setSection] = useState<Section>('look')
+export type { Section as SettingsSection }
+
+export function SettingsScreen({ initialLook, onSaved, initialSection = 'look' }: { initialLook: LookSettings; onSaved: () => void; initialSection?: Section }) {
+  const [section, setSection] = useState<Section>(initialSection)
   return (
     <div className="settings-layout">
       <div className="settings-nav">
-        {(['look', 'general'] as Section[]).map((s) => (
-          <button key={s} className={`tab ${section === s ? 'active' : ''}`} onClick={() => setSection(s)}>
-            {s === 'look' ? 'Look' : 'General'}
+        {SECTIONS.map((s) => (
+          <button key={s.id} className={`tab ${section === s.id ? 'active' : ''}`} onClick={() => setSection(s.id)}>
+            {s.label}
           </button>
         ))}
       </div>
       {section === 'look' && <LookSection initialLook={initialLook} />}
+      {section === 'keys' && <KeysSection />}
       {section === 'general' && <GeneralSection onSaved={onSaved} />}
     </div>
   )

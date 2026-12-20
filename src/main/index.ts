@@ -2,12 +2,16 @@
 import { app, BrowserWindow, dialog, shell } from 'electron'
 import { mkdirSync } from 'node:fs'
 import { join } from 'node:path'
+import { claudeAnalyzer, testAnthropicKey } from './ai/claude'
+import { fakeAnalyzer } from './ai/fakeAnalyzer'
 import { DATA_DIR, paths } from './config'
 import { openDb } from './db'
 import { seedDemo } from './demo'
 import { maybeTakeScreenshot } from './devScreenshot'
 import { loadSettings, registerIpc } from './ipc'
+import { Keys } from './keys'
 import { ensureRulesFile, loadRules } from './rulesFile'
+import { chooseKeychain, SecretStore } from './secrets'
 import { LifeService } from './service'
 
 // Demo mode: fake history in a throw-away in-memory database (your real data is not touched).
@@ -16,6 +20,8 @@ const isDemo = process.argv.includes('--demo') || process.env.LIFE_DEMO === '1'
 // Electron's own cache files go in the normal app-data place (~/.config/life-stats on Linux),
 // the same for the dev and the installed app. Your actual data is in ~/life-stats-data.
 app.setPath('userData', join(app.getPath('appData'), 'life-stats'))
+
+chooseKeychain() // must happen before the app is ready
 
 let mainWindow: BrowserWindow | null = null
 
@@ -80,7 +86,10 @@ function start(): void {
       characterName: () => loadSettings().characterName,
       demo: isDemo
     })
-    registerIpc(service)
+    const keys = new Keys(new SecretStore(paths.secrets), async (name, value) => {
+      if (name === 'anthropic') await testAnthropicKey(value)
+    })
+    registerIpc(service, { keys, analyzer: process.env.LIFE_FAKE_AI === '1' ? fakeAnalyzer : claudeAnalyzer(() => keys.get('anthropic')) })
   } catch (err) {
     dialog.showErrorBox('Life Stats could not start', `${(err as Error).message}\n\nData folder: ${DATA_DIR}`)
     app.quit()

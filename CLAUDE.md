@@ -22,6 +22,13 @@ keep files small and well named, comment the "why".
   `ipc.ts` (handlers), `rulesFile.ts`, `jsonFile.ts` (atomic writes, mode 600), `demo.ts` (seeded fake history),
   `devScreenshot.ts`.
 - `src/preload/index.ts` - exposes `window.life` (exactly `LifeApi`). Renderer is sandboxed, no Node.
+- `src/main/ai/`: `claude.ts` = the ONLY place that calls the API (@anthropic-ai/sdk, model `claude-opus-5-5`, beta
+  stream, `output_config.format` json_schema + effort low, server-side fallbacks, cached system prompt; friendly
+  errors). `analysis.ts` = system prompt + schema (stat enum from rules) + `toDrafts()` (defensive parsing).
+  `inputs.ts` = text → drafts (clamped preview). `fakeAnalyzer.ts` = keyword fake for `LIFE_FAKE_AI=1` (screenshots,
+  no cost). Tests inject an `Analyzer` function; never call the real API in tests.
+- Keys: `secrets.ts` (copied from milky-vault: Electron safeStorage, encrypted files in `~/life-stats-data/secrets`,
+  refuses to save without a keychain), `keys.ts` (test-then-save; window only sees saved + last 4 chars).
 - Every input becomes a `Draft` → `App.startReview()` (previewDraft) → `review/DraftReview.tsx` (edit/confirm)
   → `commitDrafts` → `review/ReportPopup.tsx` ("what changed"). `log/LogScreen.tsx` = history + undo/redo.
 - `src/renderer/src/` - `theme/presets.ts` is THE place for colors/fonts (3 presets as CSS variables:
@@ -41,13 +48,14 @@ keep files small and well named, comment the "why".
   (exact versions pinned via .npmrc).
 - Verify UI changes with the screenshot helper (after `npm run build`), always with a scratch data folder:
   `LIFE_STATS_DATA_DIR=/tmp/x LIFE_SCREENSHOT=/path/shot.png [LIFE_SCREENSHOT_EVAL="__tab('log')"] npx electron .`
-  (`__review([draft])` opens the confirm dialog).
+  (`__review([draft])` opens the confirm dialog, `__tab('settings','keys')`). Add `LIFE_FAKE_AI=1` to try
+  `window.life.analyzeText('...')` without an API key.
 - Check: `npm test && npm run typecheck && npm run build`.
 
 ## Build stages (commit + push + green Checks after each)
 1. project, GitHub repo + workflows, Stats Window with fake data, Settings → Look  ← done
 2. SQLite database + event log (undo)  ← done
-3. free-text updates through Claude (structured output, confirm/edit, clamped)
+3. free-text updates through Claude (structured output, confirm/edit, clamped)  ← done (not yet tested with a real key)
 4. document uploads (PDF, images, CSV, text)
 5. Hevy sync (dedupe by workout id, bulk history import)
 6. history: charts per stat + level-up feed

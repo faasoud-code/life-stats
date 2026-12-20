@@ -49,11 +49,33 @@ Everything personal is in the **`life-stats-data`** folder in your home folder
 | `rules.json`  | your stat list and XP rules (see below) |
 | `look.json`   | your look settings (Settings → Look) |
 | `settings.json` | general settings such as your character name |
+| `secrets/`    | your API keys, encrypted with your system keychain |
 
 To try the app with example data without touching your own, run `LIFE_DEMO=1 npm run dev`. The example data lives only in memory.
 
 Settings → General → **Open data folder** opens it. To start over, close the app and delete the folder.
 This folder is outside the code folder, so it can never be committed to Git.
+
+## Adding your API keys
+
+Go to **Settings → API Keys**.
+
+- **Anthropic (Claude)** is needed for typed messages and document uploads. Create a key at
+  [console.anthropic.com → API Keys](https://console.anthropic.com/settings/keys) and paste it in. The app checks
+  the key, then saves it **encrypted** with your system keychain (GNOME Keyring/KWallet on Linux, the Windows
+  credential protection on Windows) in `~/life-stats-data/secrets`. You pay Anthropic per use. One message costs
+  well under a cent.
+- **Hevy** is optional, for syncing workouts (see below).
+
+The app's window never sees your keys again after saving. It only shows "Saved …abcd".
+
+## Telling it what you did
+
+On the **Status** screen, type what you did, for example *"ran 5k this morning and read 40 pages"* or *"hit a
+225 bench PR"*, and press Enter. Claude (model `claude-opus-5-5`) answers in a fixed JSON format with which stats
+change, a suggested amount of XP and a short reason. You see the proposal first and can change the numbers,
+remove a change, add one, or change the day. **Nothing is saved until you press Confirm.** The XP rules
+(caps and diminishing returns) always have the final say, so one message can never give you ten levels.
 
 ## The Log and undo
 

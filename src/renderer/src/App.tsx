@@ -7,7 +7,8 @@ import type { ChangeReport, Character, Draft } from '@shared/types'
 import { LogScreen } from './log/LogScreen'
 import { DraftReview } from './review/DraftReview'
 import { ReportPopup } from './review/ReportPopup'
-import { SettingsScreen } from './settings/SettingsScreen'
+import { errorText } from './lib/errors'
+import { SettingsScreen, type SettingsSection } from './settings/SettingsScreen'
 import { StatsWindow } from './status/StatsWindow'
 
 export type Tab = 'status' | 'log' | 'settings'
@@ -21,13 +22,14 @@ const TABS: { id: Tab; label: string }[] = [
 declare global {
   interface Window {
     /** Test helpers for screenshots. */
-    __tab?: (tab: Tab) => void
+    __tab?: (tab: Tab, section?: SettingsSection) => void
     __review?: (drafts: Draft[]) => void
   }
 }
 
 export function App({ initialLook }: { initialLook: LookSettings }) {
   const [tab, setTab] = useState<Tab>('status')
+  const [settingsSection, setSettingsSection] = useState<SettingsSection>('look')
   const [character, setCharacter] = useState<Character | null>(null)
   const [rules, setRules] = useState<Rules | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -59,7 +61,7 @@ export function App({ initialLook }: { initialLook: LookSettings }) {
       setReport(r)
       reload()
     } catch (e) {
-      setError((e as Error).message)
+      setError(errorText(e))
     } finally {
       setSaving(false)
     }
@@ -75,7 +77,10 @@ export function App({ initialLook }: { initialLook: LookSettings }) {
 
   useEffect(() => {
     reload()
-    window.__tab = setTab
+    window.__tab = (t, section) => {
+      if (section) setSettingsSection(section)
+      setTab(t)
+    }
     window.__review = (d) => void startReview(d)
     return window.life.onChanged(reload)
   }, [reload, startReview])
@@ -98,9 +103,11 @@ export function App({ initialLook }: { initialLook: LookSettings }) {
             {error}
           </div>
         )}
-        {tab === 'status' && character && <StatsWindow character={character} />}
+        {tab === 'status' && character && (
+          <StatsWindow character={character} onProposal={(a) => startReview(a.drafts, "Claude's proposal")} />
+        )}
         {tab === 'log' && rules && <LogScreen rules={rules} onReport={showReport} onReview={(d) => startReview(d, 'Add by hand')} />}
-        {tab === 'settings' && <SettingsScreen initialLook={initialLook} onSaved={reload} />}
+        {tab === 'settings' && <SettingsScreen initialLook={initialLook} onSaved={reload} initialSection={settingsSection} />}
       </main>
       {review && rules && (
         <DraftReview drafts={review.drafts} rules={rules} title={review.title} busy={saving} onConfirm={confirm} onCancel={() => setReview(null)} />

@@ -1,11 +1,13 @@
 // The main "Status" screen: character header, one bar per stat, titles and recent level-ups.
+import type { Analysis } from '@shared/api'
 import type { Character, StatState } from '@shared/types'
 import { Bar } from '../components/Bar'
 import { Panel } from '../components/Panel'
+import { QuestInput } from './QuestInput'
 
 const fmt = (n: number) => Math.round(n).toLocaleString('en-US')
 
-export function StatsWindow({ character: c }: { character: Character }) {
+export function StatsWindow({ character: c, onProposal }: { character: Character; onProposal: (a: Analysis) => void }) {
   const unlocked = c.achievements.filter((a) => a.unlockedAt).sort((a, b) => b.unlockedAt!.localeCompare(a.unlockedAt!))
   const locked = c.achievements.filter((a) => !a.unlockedAt).sort((a, b) => b.progress - a.progress)
   const recent = [...c.levelUps].reverse().slice(0, 6)
@@ -13,6 +15,9 @@ export function StatsWindow({ character: c }: { character: Character }) {
 
   return (
     <div className="status-layout">
+      <div className="status-input">
+        <QuestInput onProposal={onProposal} />
+      </div>
       <Panel title="Status" className="status-main">
         <header className="char-header">
           <div className="level-badge" title={`Character level ${c.level}`}>

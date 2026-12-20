@@ -5,6 +5,8 @@ import { join } from 'node:path'
 import { claudeAnalyzer, testAnthropicKey } from './ai/claude'
 import { fakeAnalyzer } from './ai/fakeAnalyzer'
 import { DATA_DIR, paths } from './config'
+import { HevyClient } from './hevy/api'
+import { fakeHevyFetch, fakeWorkouts } from './hevy/fake'
 import { openDb } from './db'
 import { seedDemo } from './demo'
 import { maybeTakeScreenshot } from './devScreenshot'
@@ -88,8 +90,13 @@ function start(): void {
     })
     const keys = new Keys(new SecretStore(paths.secrets), async (name, value) => {
       if (name === 'anthropic') await testAnthropicKey(value)
+      if (name === 'hevy') await new HevyClient(value).userInfo()
     })
-    registerIpc(service, { keys, analyzer: process.env.LIFE_FAKE_AI === '1' ? fakeAnalyzer : claudeAnalyzer(() => keys.get('anthropic')) })
+    registerIpc(service, {
+      keys,
+      analyzer: process.env.LIFE_FAKE_AI === '1' ? fakeAnalyzer : claudeAnalyzer(() => keys.get('anthropic')),
+      hevyFetch: process.env.LIFE_FAKE_HEVY === '1' ? fakeHevyFetch(fakeWorkouts()) : undefined
+    })
   } catch (err) {
     dialog.showErrorBox('Life Stats could not start', `${(err as Error).message}\n\nData folder: ${DATA_DIR}`)
     app.quit()

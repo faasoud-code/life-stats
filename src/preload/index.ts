@@ -13,6 +13,12 @@ const api: LifeApi = {
   analyzeFiles: (paths) => ipcRenderer.invoke(IPC.analyzeFiles, paths),
   pickFiles: () => ipcRenderer.invoke(IPC.pickFiles),
   pathForFile: (file) => webUtils.getPathForFile(file),
+  hevySync: () => ipcRenderer.invoke(IPC.hevySync),
+  onHevyProgress: (callback) => {
+    const listener = (_e: Electron.IpcRendererEvent, p: { page: number; pageCount: number }) => callback(p)
+    ipcRenderer.on(IPC.hevyProgress, listener)
+    return () => ipcRenderer.removeListener(IPC.hevyProgress, listener)
+  },
   keysInfo: () => ipcRenderer.invoke(IPC.keysInfo),
   keySave: (name, value) => ipcRenderer.invoke(IPC.keySave, name, value),
   keyRemove: (name) => ipcRenderer.invoke(IPC.keyRemove, name),

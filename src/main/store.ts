@@ -85,8 +85,22 @@ export class Store {
 
   /** Applies the rules to a draft's suggested XP (for the preview). */
   clampDraft(draft: Draft, rules: Rules): Draft {
-    const changes = draft.changes.map((c) => ({ ...c, xp: c.xp }))
-    return { ...draft, changes: clampChanges(changes, rules, this.dayEvents(draft.day)) }
+    return this.clampDrafts([draft], rules)[0]
+  }
+
+  /** Like clampDraft for a batch: drafts on the same day also count against each other (as when saved). */
+  clampDrafts(drafts: Draft[], rules: Rules): Draft[] {
+    const extra = new Map<string, DayEvent[]>()
+    return drafts.map((draft) => {
+      const earlier = extra.get(draft.day) ?? []
+      const changes = clampChanges(
+        draft.changes.map((c) => ({ stat: c.stat, xp: c.suggestedXp || c.xp, reason: c.reason, activity: c.activity })),
+        rules,
+        [...this.dayEvents(draft.day), ...earlier]
+      )
+      extra.set(draft.day, [...earlier, ...changes.map((c) => ({ stat: c.stat, xp: c.xp, activity: c.activity }))])
+      return { ...draft, changes }
+    })
   }
 
   /**
@@ -105,8 +119,9 @@ export class Store {
       }
       // Clamp against the day's XP: the user may have edited the numbers, and other entries may have been
       // saved since the preview.
+      // Start from the suggestion (not the previewed number), or the rules would be applied twice.
       const changes = clampChanges(
-        draft.changes.map((c) => ({ stat: c.stat, xp: c.xp, reason: c.reason, activity: c.activity })),
+        draft.changes.map((c) => ({ stat: c.stat, xp: c.suggestedXp || c.xp, reason: c.reason, activity: c.activity })),
         rules,
         this.dayEvents(draft.day)
       )

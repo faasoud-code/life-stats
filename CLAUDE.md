@@ -14,7 +14,9 @@ keep files small and well named, comment the "why".
   `character.ts` (`buildCharacter()`: levels, streaks, achievements, level-ups, decay - all DERIVED from
   entries + XP events every time, nothing cached), `look.ts` (look.json sanitizer).
 - `src/shared/clamp.ts` - `clampChanges()`: THE XP referee (diminishing returns per activity per day, caps per
-  stat/entry, per entry, per stat/day). Used for the preview AND again in `Store.save()`.
+  stat/entry, per entry, per stat/day). Used for the preview AND again in `Store.save()` - always starting from
+  `suggestedXp` (never re-clamp a clamped number). `Store.clampDrafts()` = batch preview (same-day drafts count
+  against each other).
 - `src/main/` - Node side. `db.ts` (node:sqlite `stats.db`, append-only migrations, never drop), `store.ts`
   (entries + events; undo = `undone` flag; unique (source, external_id) so Hevy workouts import once, even after
   undo), `service.ts` (LifeService: character, preview, commit → ChangeReport). Demo mode (`LIFE_DEMO=1` /
@@ -29,6 +31,13 @@ keep files small and well named, comment the "why".
   CSV/TXT/MD/JSON → text document; size limits throw (never truncate); copy to `uploads/<day>-<hash8>-<name>`;
   externalId `sha256:<hash>` (`#n` per daily entry) so the same file can't count twice. `fakeAnalyzer.ts` = keyword fake for `LIFE_FAKE_AI=1` (screenshots,
   no cost). Tests inject an `Analyzer` function; never call the real API in tests.
+- `src/main/hevy/`: `api.ts` (HevyClient: base https://api.hevyapp.com, header `api-key`, GET /v1/workouts
+  page/pageSize ≤ 10 → {page, page_count, workouts}, /v1/workouts/count, /v1/user/info for key checks; spec at
+  developers.hevy.com/openapi.json), `convert.ts` (pure: volume without warm-ups, cardio, minutes, Epley e1RM
+  bests, PR = beat an EARLIER workout; formulas from rules.json "hevy"), `sync.ts` (pages newest-first; skips
+  imported ids; after the first full sync stops at a page of known ids; kv `hevy.bests` caches per-workout bests
+  for PRs; returns drafts oldest-first via `previewMany`), `fake.ts` (fake server for tests + `LIFE_FAKE_HEVY=1`).
+  Review = `review/HevyReview.tsx` (one confirm for the whole batch).
 - Keys: `secrets.ts` (copied from milky-vault: Electron safeStorage, encrypted files in `~/life-stats-data/secrets`,
   refuses to save without a keychain), `keys.ts` (test-then-save; window only sees saved + last 4 chars).
 - Every input becomes a `Draft` → `App.startReview()` (previewDraft) → `review/DraftReview.tsx` (edit/confirm)
@@ -50,7 +59,7 @@ keep files small and well named, comment the "why".
   (exact versions pinned via .npmrc).
 - Verify UI changes with the screenshot helper (after `npm run build`), always with a scratch data folder:
   `LIFE_STATS_DATA_DIR=/tmp/x LIFE_SCREENSHOT=/path/shot.png [LIFE_SCREENSHOT_EVAL="__tab('log')"] npx electron .`
-  (`__review([draft])` opens the confirm dialog, `__tab('settings','keys')`, `__upload(['/path/file.pdf'])`). Add `LIFE_FAKE_AI=1` to try
+  (`__review([draft])` opens the confirm dialog, `__tab('settings','keys')`, `__upload(['/path/file.pdf'])`, `__hevy()`). Add `LIFE_FAKE_HEVY=1` for a fake Hevy account and `LIFE_FAKE_AI=1` to try
   `window.life.analyzeText('...')` without an API key.
 - Check: `npm test && npm run typecheck && npm run build`.
 
@@ -59,6 +68,6 @@ keep files small and well named, comment the "why".
 2. SQLite database + event log (undo)  ← done
 3. free-text updates through Claude (structured output, confirm/edit, clamped)  ← done (not yet tested with a real key)
 4. document uploads (PDF, images, CSV, text)  ← done
-5. Hevy sync (dedupe by workout id, bulk history import)
+5. Hevy sync (dedupe by workout id, bulk history import)  ← done (not yet tested with a real key)
 6. history: charts per stat + level-up feed
 7. Settings (API keys encrypted via safeStorage in ~/life-stats-data/secrets) + first release

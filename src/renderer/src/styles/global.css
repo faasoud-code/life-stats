@@ -1049,3 +1049,63 @@ a {
 .draft-details summary {
   cursor: pointer;
 }
+
+/* ---------- Hevy ---------- */
+
+.hevy-review {
+  width: min(820px, 100%);
+}
+.hevy-headline {
+  margin-top: 0;
+}
+.hevy-totals {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.chip.big {
+  font-size: 0.85em;
+  padding: 6px 12px;
+}
+[data-preset='pixel'] .chip.big {
+  font-size: 0.6em;
+}
+.hevy-list {
+  list-style: none;
+  padding: 0;
+  margin: 8px 0 0;
+  max-height: 42vh;
+  overflow: auto;
+  display: grid;
+  gap: 4px;
+}
+.hevy-list li {
+  display: grid;
+  grid-template-columns: 90px minmax(0, 1fr) auto;
+  gap: 10px;
+  align-items: center;
+}
+.hevy-day {
+  font-family: var(--num-font);
+  font-size: 0.7em;
+  color: var(--muted);
+}
+.hevy-name {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+.hevy-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pr-badge {
+  margin-left: 8px;
+  font-family: var(--num-font);
+  font-size: 0.6em;
+  color: var(--bg);
+  background: var(--gold);
+  padding: 1px 5px;
+  border-radius: var(--radius);
+}

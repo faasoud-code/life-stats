@@ -3,9 +3,11 @@
 import { useCallback, useEffect, useState } from 'react'
 import type { LookSettings } from '@shared/look'
 import type { Rules } from '@shared/rules'
+import type { HevySyncResult } from '@shared/api'
 import type { ChangeReport, Character, Draft } from '@shared/types'
 import { LogScreen } from './log/LogScreen'
 import { DraftReview } from './review/DraftReview'
+import { HevyReview } from './review/HevyReview'
 import { ReportPopup } from './review/ReportPopup'
 import { errorText } from './lib/errors'
 import { SettingsScreen, type SettingsSection } from './settings/SettingsScreen'
@@ -25,6 +27,7 @@ declare global {
     __tab?: (tab: Tab, section?: SettingsSection) => void
     __review?: (drafts: Draft[]) => void
     __upload?: (paths: string[]) => void
+    __hevy?: () => void
   }
 }
 
@@ -40,6 +43,8 @@ export function App({ initialLook }: { initialLook: LookSettings }) {
   const [reading, setReading] = useState<string[] | null>(null)
   const [dragging, setDragging] = useState(false)
   const [notice, setNotice] = useState<string | null>(null)
+  const [hevy, setHevy] = useState<HevySyncResult | null>(null)
+  const [hevyProgress, setHevyProgress] = useState<{ page: number; pageCount: number } | 'starting' | null>(null)
 
   const reload = useCallback(() => {
     Promise.all([window.life.getCharacter(), window.life.getRules()])
@@ -62,6 +67,7 @@ export function App({ initialLook }: { initialLook: LookSettings }) {
     try {
       const r = await window.life.commitDrafts(drafts)
       setReview(null)
+      setHevy(null)
       setReport(r)
       reload()
     } catch (e) {
@@ -91,6 +97,20 @@ export function App({ initialLook }: { initialLook: LookSettings }) {
     [startReview]
   )
 
+  const syncHevy = useCallback(async () => {
+    setHevyProgress('starting')
+    setNotice(null)
+    const off = window.life.onHevyProgress((p) => setHevyProgress(p))
+    try {
+      setHevy(await window.life.hevySync())
+    } catch (e) {
+      setNotice(errorText(e))
+    } finally {
+      off()
+      setHevyProgress(null)
+    }
+  }, [])
+
   const pickFiles = async () => analyzeFiles(await window.life.pickFiles())
 
   const onDrop = (e: React.DragEvent) => {
@@ -116,8 +136,9 @@ export function App({ initialLook }: { initialLook: LookSettings }) {
     }
     window.__review = (d) => void startReview(d)
     window.__upload = (p) => void analyzeFiles(p)
+    window.__hevy = () => void syncHevy()
     return window.life.onChanged(reload)
-  }, [reload, startReview, analyzeFiles])
+  }, [reload, startReview, analyzeFiles, syncHevy])
 
   return (
     <div
@@ -152,13 +173,24 @@ export function App({ initialLook }: { initialLook: LookSettings }) {
           </div>
         )}
         {tab === 'status' && character && (
-          <StatsWindow character={character} onProposal={(a) => startReview(a.drafts, "Claude's proposal")} onUpload={pickFiles} />
+          <StatsWindow character={character} onProposal={(a) => startReview(a.drafts, "Claude's proposal")} onUpload={pickFiles} onHevy={syncHevy} />
         )}
         {tab === 'log' && rules && <LogScreen rules={rules} onReport={showReport} onReview={(d) => startReview(d, 'Add by hand')} />}
         {tab === 'settings' && <SettingsScreen initialLook={initialLook} onSaved={reload} initialSection={settingsSection} />}
       </main>
       {review && rules && (
         <DraftReview drafts={review.drafts} rules={rules} title={review.title} busy={saving} onConfirm={confirm} onCancel={() => setReview(null)} />
+      )}
+      {hevy && rules && <HevyReview result={hevy} rules={rules} busy={saving} onConfirm={confirm} onCancel={() => setHevy(null)} />}
+      {hevyProgress && (
+        <div className="drop-overlay">
+          <div className="drop-box">
+            <div className="quest-busy">Syncing Hevy…</div>
+            <div className="muted">
+              {hevyProgress === 'starting' ? 'Connecting' : `Page ${hevyProgress.page} of ${Math.max(hevyProgress.page, hevyProgress.pageCount)} (10 workouts per page)`}
+            </div>
+          </div>
+        </div>
       )}
       {report && <ReportPopup report={report} onClose={() => setReport(null)} />}
       {(dragging || reading) && (

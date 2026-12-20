@@ -16,8 +16,8 @@ const KEYS: { name: KeyName; label: string; help: string; url: string; placehold
   {
     name: 'hevy',
     label: 'Hevy',
-    help: 'Optional, for syncing workouts. Needs Hevy Pro: in the Hevy app or at hevy.com go to Settings → Developer and copy your API key.',
-    url: 'https://hevy.com/settings?developer',
+    help: 'Optional, for syncing workouts. API keys come with Hevy Pro: log in at developers.hevy.com → "API key & webhooks" and generate or copy your key.',
+    url: 'https://developers.hevy.com/api-key',
     placeholder: 'xxxxxxxx-xxxx-…'
   }
 ]

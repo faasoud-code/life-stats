@@ -14,6 +14,9 @@ export const IPC = {
   analyzeText: 'ai:analyze-text',
   analyzeFiles: 'ai:analyze-files',
   pickFiles: 'files:pick',
+  hevySync: 'hevy:sync',
+  /** Node → window: Hevy sync progress. */
+  hevyProgress: 'hevy:progress',
   keysInfo: 'keys:info',
   keySave: 'keys:save',
   keyRemove: 'keys:remove',
@@ -48,6 +51,14 @@ export interface FileAnalysis extends Analysis {
   errors: string[]
 }
 
+export interface HevySyncResult {
+  drafts: Draft[]
+  /** Workouts on your Hevy account. */
+  total: number
+  /** Workouts that were already imported before (skipped). */
+  alreadyImported: number
+}
+
 /** General settings (settings.json). API keys are NOT here: they are stored encrypted, separately. */
 export interface AppSettings {
   characterName: string
@@ -72,6 +83,9 @@ export interface LifeApi {
   pickFiles(): Promise<string[]>
   /** The real path of a file dropped onto the window. */
   pathForFile(file: File): string
+  /** Fetches your Hevy workouts and returns drafts for the ones not imported yet (not saved). */
+  hevySync(): Promise<HevySyncResult>
+  onHevyProgress(callback: (p: { page: number; pageCount: number }) => void): () => void
   keysInfo(): Promise<KeysInfo>
   /** Checks the key with the service first; throws a friendly error if it doesn't work. */
   keySave(name: KeyName, value: string): Promise<KeysInfo>

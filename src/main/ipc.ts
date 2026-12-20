@@ -11,6 +11,8 @@ import { readJson, writeJson } from './jsonFile'
 import type { Analyzer } from './ai/claude'
 import { analyzeFile, UPLOAD_EXTENSIONS } from './ai/files'
 import { analyzeText } from './ai/inputs'
+import { HevyClient, HevyError, type Fetch } from './hevy/api'
+import { prepareHevySync } from './hevy/sync'
 import type { Keys } from './keys'
 import type { LifeService } from './service'
 
@@ -51,7 +53,20 @@ const keyName = (n: unknown): KeyName => {
   return n
 }
 
-export function registerIpc(service: LifeService, deps: { keys: Keys; analyzer: Analyzer }): void {
+export function registerIpc(service: LifeService, deps: { keys: Keys; analyzer: Analyzer; hevyFetch?: Fetch }): void {
+  let syncing = false
+  ipcMain.handle(IPC.hevySync, async (e) => {
+    if (syncing) throw new HevyError('A Hevy sync is already running.')
+    const key = (await deps.keys.get('hevy')) ?? (deps.hevyFetch ? 'fake-key' : null) // fake Hevy needs no key
+    if (!key) throw new HevyError('No Hevy API key saved yet. Add one in Settings → API Keys.')
+    syncing = true
+    try {
+      return await prepareHevySync(new HevyClient(key, deps.hevyFetch), service, (p) => e.sender.send(IPC.hevyProgress, p))
+    } finally {
+      syncing = false
+    }
+  })
+
   ipcMain.handle(IPC.analyzeText, (_e, text: unknown) => analyzeText(deps.analyzer, service, String(text ?? ''), dayOf(new Date())))
   ipcMain.handle(IPC.analyzeFiles, async (_e, files: unknown) => {
     const list = (Array.isArray(files) ? files : []).filter((p): p is string => typeof p === 'string').slice(0, 20)

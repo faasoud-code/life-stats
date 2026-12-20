@@ -66,7 +66,9 @@ Go to **Settings → API Keys**.
   the key, then saves it **encrypted** with your system keychain (GNOME Keyring/KWallet on Linux, the Windows
   credential protection on Windows) in `~/life-stats-data/secrets`. You pay Anthropic per use. One message costs
   well under a cent.
-- **Hevy** is optional, for syncing workouts (see below).
+- **Hevy** is optional, for syncing workouts (see below). API keys come with **Hevy Pro**: log in at
+  [developers.hevy.com → API key & webhooks](https://developers.hevy.com/api-key) and copy your key. The app
+  checks it with Hevy before saving it, encrypted, just like the Anthropic key.
 
 The app's window never sees your keys again after saving. It only shows "Saved …abcd".
 
@@ -90,6 +92,28 @@ confirm just like a typed message. An export covering several days becomes one e
 - Limits: PDFs up to 30 MB, images up to 5 MB, text files up to 400,000 characters. Bigger files are refused
   with a message. They are never silently cut short.
 - Health documents only get modest Vitality XP. Claude doesn't give medical advice.
+
+## Syncing Hevy workouts
+
+Click **Sync Hevy** on the Status screen. The first time, the app fetches your **whole Hevy history** (Hevy hands
+out 10 workouts per request, so you see a progress bar) and shows one summary: how many workouts, the XP total
+per stat, and a list of each workout. One click on **Import** adds them all. Every workout becomes its own entry
+in the Log, so you can still undo any single one.
+
+After that, Sync only picks up workouts that weren't imported yet. Every workout is remembered by its Hevy
+workout ID, also after an undo, so nothing is ever counted twice.
+
+How a workout becomes XP (change the numbers in the `hevy` section of `rules.json`):
+
+| Stat | From | Default |
+| ---- | ---- | ------- |
+| STR  | lifting: a base amount, plus volume (kg × reps, without warm-up sets), plus a bonus per PR | 20 + 3 per tonne + 15 per PR |
+| END  | cardio minutes (sets with time/distance and no weight), plus a little per workout minute | 0.6/cardio min + 0.15/min |
+| DIS  | showing up | 8 per workout |
+
+A **PR** means a set whose estimated one-rep max (weight × (1 + reps/30)) beats every **earlier** workout with that
+exercise. The first time you do an exercise doesn't count as a PR. Everything is still clamped by the
+normal XP rules (daily caps and repeats).
 
 ## The Log and undo
 

@@ -62,6 +62,22 @@ describe('event log', () => {
     expect(preview.changes[0].xp).toBe(20)
   })
 
+  it('applies the rules once, not twice, when saving a previewed draft', () => {
+    const s = service()
+    s.commit([draft()])
+    const second = s.preview(draft())
+    expect(second.changes[0].xp).toBe(20)
+    s.commit([second])
+    const ends = s.store.events().filter((e) => e.stat === 'END').map((e) => e.xp)
+    expect(ends).toEqual([40, 20])
+  })
+
+  it('previews a batch with drafts on the same day counting against each other', () => {
+    const [a, b] = service().previewMany([draft(), draft()])
+    expect(a.changes[0].xp).toBe(40)
+    expect(b.changes[0].xp).toBe(20)
+  })
+
   it('never saves the same external id twice (also after undo)', () => {
     const s = service()
     const hevy = draft({ source: 'hevy', externalId: 'w-1', isWorkout: true })

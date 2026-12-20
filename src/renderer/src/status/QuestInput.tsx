@@ -6,9 +6,10 @@ import { errorText } from '../lib/errors'
 interface Props {
   onProposal: (a: Analysis) => void
   onUpload: () => void
+  onHevy: () => void
 }
 
-export function QuestInput({ onProposal, onUpload }: Props) {
+export function QuestInput({ onProposal, onUpload, onHevy }: Props) {
   const [text, setText] = useState('')
   const [busy, setBusy] = useState(false)
   const [note, setNote] = useState<{ kind: 'info' | 'error'; text: string } | null>(null)
@@ -37,7 +38,7 @@ export function QuestInput({ onProposal, onUpload }: Props) {
       <div className="quest-row">
         <textarea
           className="text-input"
-          rows={2}
+          rows={3}
           placeholder={'What did you do? e.g. "ran 5k this morning and read 40 pages"'}
           value={text}
           disabled={busy}
@@ -55,6 +56,9 @@ export function QuestInput({ onProposal, onUpload }: Props) {
           </button>
           <button className="btn" onClick={onUpload} disabled={busy} title="PDF, image, CSV or text file. You can also drop files anywhere on the window.">
             Upload file
+          </button>
+          <button className="btn" onClick={onHevy} disabled={busy} title="Import new workouts from Hevy (needs a Hevy API key in Settings)">
+            Sync Hevy
           </button>
         </div>
       </div>

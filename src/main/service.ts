@@ -41,6 +41,10 @@ export class LifeService {
     return this.store.clampDraft(draft, this.rules())
   }
 
+  previewMany(drafts: Draft[]): Draft[] {
+    return this.store.clampDrafts(drafts, this.rules())
+  }
+
   /** Saves one or more confirmed drafts and tells you what changed. Already-imported ones are skipped. */
   commit(drafts: Draft[]): ChangeReport {
     const rules = this.rules()

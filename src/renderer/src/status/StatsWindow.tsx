@@ -7,7 +7,7 @@ import { QuestInput } from './QuestInput'
 
 const fmt = (n: number) => Math.round(n).toLocaleString('en-US')
 
-export function StatsWindow({ character: c, onProposal, onUpload }: { character: Character; onProposal: (a: Analysis) => void; onUpload: () => void }) {
+export function StatsWindow({ character: c, onProposal, onUpload, onHevy }: { character: Character; onProposal: (a: Analysis) => void; onUpload: () => void; onHevy: () => void }) {
   const unlocked = c.achievements.filter((a) => a.unlockedAt).sort((a, b) => b.unlockedAt!.localeCompare(a.unlockedAt!))
   const locked = c.achievements.filter((a) => !a.unlockedAt).sort((a, b) => b.progress - a.progress)
   const recent = [...c.levelUps].reverse().slice(0, 6)
@@ -16,7 +16,7 @@ export function StatsWindow({ character: c, onProposal, onUpload }: { character:
   return (
     <div className="status-layout">
       <div className="status-input">
-        <QuestInput onProposal={onProposal} onUpload={onUpload} />
+        <QuestInput onProposal={onProposal} onUpload={onUpload} onHevy={onHevy} />
       </div>
       <Panel title="Status" className="status-main">
         <header className="char-header">

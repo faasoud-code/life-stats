@@ -4,6 +4,9 @@ import { useEffect, useRef, useState } from 'react'
 import type { Rules } from '@shared/rules'
 import type { Draft } from '@shared/types'
 import { Panel } from '../components/Panel'
+import { themeColor } from '../theme/presets'
+
+const SOURCE: Record<string, string> = { prompt: 'typed', file: 'from a file', hevy: 'Hevy', manual: 'by hand' }
 
 interface Props {
   drafts: Draft[]
@@ -14,7 +17,7 @@ interface Props {
   onCancel: () => void
 }
 
-export function DraftReview({ drafts: initial, rules, title = 'Confirm changes', busy, onConfirm, onCancel }: Props) {
+export function DraftReview({ drafts: initial, rules, title = 'Check before saving', busy, onConfirm, onCancel }: Props) {
   const [drafts, setDrafts] = useState<Draft[]>(initial)
   const version = useRef(0)
 
@@ -39,26 +42,37 @@ export function DraftReview({ drafts: initial, rules, title = 'Confirm changes',
 
   return (
     <div className="modal-backdrop">
-      <Panel title={title} className="modal draft-review">
+      <div role="dialog" aria-modal="true" aria-label={title}>
+      <Panel title={title} aside={<span className="faint">Nothing is saved until you say so</span>} className="modal draft-review">
         {drafts.map((d, i) => (
           <div key={i} className="draft">
             <div className="draft-head">
-              <span className={`source-badge src-${d.source}`}>{d.source}</span>
-              <input className="text-input draft-summary" value={d.summary} onChange={(e) => update(i, { ...d, summary: e.target.value })} />
+              <input
+                className="text-input draft-summary"
+                value={d.summary}
+                placeholder="What happened, in a few words"
+                aria-label="Entry"
+                onChange={(e) => update(i, { ...d, summary: e.target.value })}
+              />
               <input type="date" className="text-input draft-day" value={d.day} onChange={(e) => e.target.value && update(i, { ...d, day: e.target.value })} />
             </div>
-            {d.comment && <p className="draft-comment">{d.comment}</p>}
+            <div className="draft-meta">
+              <span className="source">{SOURCE[d.source] ?? d.source}</span>
+              {d.comment && <span className="draft-comment">Claude: {d.comment}</span>}
+            </div>
             {d.source === 'file' && d.details && (
               <details className="draft-details">
-                <summary className="muted small">What Claude found</summary>
+                <summary className="faint small">What Claude read in the file</summary>
                 <pre className="details-text">{d.details}</pre>
               </details>
             )}
-            {d.changes.length === 0 && <p className="muted">No stat changes found.</p>}
+            {d.changes.length === 0 && <p className="faint">No stat changes in this one. Add one below, or discard it.</p>}
             <ul className="change-list">
               {d.changes.map((c, k) => (
-                <li key={k} style={{ '--stat-color': stat(c.stat)?.color } as React.CSSProperties}>
+                <li key={k} style={{ '--stat-color': themeColor(c.stat, stat(c.stat)?.color) } as React.CSSProperties}>
+                  <span className="swatch" />
                   <select
+                    aria-label="Stat"
                     className="text-input"
                     value={c.stat}
                     onChange={(e) => update(i, { ...d, changes: d.changes.map((x, m) => (m === k ? { ...x, stat: e.target.value } : x)) })}
@@ -72,6 +86,7 @@ export function DraftReview({ drafts: initial, rules, title = 'Confirm changes',
                   <span className="xp-edit">
                     +
                     <input
+                      aria-label="XP"
                       type="number"
                       min={0}
                       className="text-input"
@@ -86,43 +101,45 @@ export function DraftReview({ drafts: initial, rules, title = 'Confirm changes',
                     XP
                   </span>
                   <input
+                    aria-label="Why"
+                    placeholder="Why"
                     className="text-input change-reason"
                     value={c.reason}
                     onChange={(e) => update(i, { ...d, changes: d.changes.map((x, m) => (m === k ? { ...x, reason: e.target.value } : x)) })}
                   />
-                  <button className="icon-btn" title="Remove" onClick={() => update(i, { ...d, changes: d.changes.filter((_, m) => m !== k) })}>
+                  <button className="icon-btn" title="Remove this change" aria-label="Remove this change" onClick={() => update(i, { ...d, changes: d.changes.filter((_, m) => m !== k) })}>
                     ✕
                   </button>
                   {c.notes.length > 0 && (
                     <span className="clamp-note">
-                      Rules: {c.notes.join(' · ')}
-                      {c.suggestedXp !== c.xp && ` (suggested ${c.suggestedXp})`}
+                      Trimmed by your rules: {c.notes.join(' · ')}
+                      {c.suggestedXp !== c.xp && ` (asked for ${c.suggestedXp})`}
                     </span>
                   )}
                 </li>
               ))}
             </ul>
             <button
-              className="link-btn"
+              className="text-btn add"
               onClick={() =>
                 update(i, { ...d, changes: [...d.changes, { stat: rules.stats[0].id, xp: 10, suggestedXp: 10, reason: '', activity: null, notes: [] }] })
               }
             >
-              + add a stat change
+              Add another stat
             </button>
           </div>
         ))}
         <div className="modal-actions">
-          <span className="muted">Total: +{total} XP</span>
           <div className="spacer" />
           <button className="btn ghost" onClick={onCancel} disabled={busy}>
-            Cancel
+            Discard
           </button>
           <button className="btn primary" onClick={() => onConfirm(drafts)} disabled={busy || total === 0}>
-            {busy ? 'Saving…' : 'Confirm'}
+            {busy ? 'Saving…' : total === 0 ? 'Nothing to save' : `Save +${total} XP`}
           </button>
         </div>
       </Panel>
+      </div>
     </div>
   )
 }

@@ -129,11 +129,33 @@ and the entry that caused it.
 
 ## Changing the look
 
-Go to **Settings → Look** and pick a style: **System HUD** (glowing cyan), **Fantasy RPG** (gold and
-dark leather) or **Retro Pixel**. You can also change the accent color and the size, turn off the
-glow, and choose whether every stat bar gets its own color. Changes show up immediately.
+Go to **Settings → Look**. There are two looks, and each one is built from a real object instead of a
+"game UI" style:
 
-The styles themselves are defined in `src/renderer/src/theme/presets.ts`.
+- **Training logbook** (the default, calm enough for every day): ruled paper with a red margin. Your
+  level and the stat letters are written in the margin, each stat sits on its own ruled line, and the
+  bars are filled in with pencil hatching. Titles you've earned get a highlighter mark.
+- **Stadium scoreboard** (dark and bold): a matte board with split-flap digits and rows of bulbs.
+  Records light up in amber, and a new title is stamped on.
+
+When XP goes up, only the digits that changed move: they're re-inked in the logbook and flip over on the
+scoreboard. A level-up gets one moment of its own (an ink ring or an amber flash).
+
+The same screen also has:
+
+- **Accent:** the color that marks progress (level-ups, titles, the tab you're on).
+- **Size:** makes everything bigger or smaller.
+- **Motion:** switches the animations off. They're also always off when your computer is set to reduce motion.
+- **Stat colors:** off draws every bar in plain ink.
+
+Changes show up immediately. If you used one of the old looks, it was switched to the closest new one
+(System HUD and Retro Pixel → scoreboard, Fantasy RPG → logbook).
+
+For people who want to change the code: every color and font lives in
+`src/renderer/src/theme/presets.ts` as CSS variables, and the components only use those variables. Each
+look also has its own stat colors, checked so that they can be told apart (including with colorblindness)
+on that look's background, and every text color passes WCAG AA contrast. If you set your own stat colors
+in `rules.json`, they're always used instead.
 
 ## Changing stats and XP rules
 
@@ -159,7 +181,7 @@ in the app to reload. Anything you delete or mistype falls back to the default, 
 
 | Section  | What's there |
 | -------- | ------------ |
-| Look     | style (System HUD / Fantasy RPG / Retro Pixel), accent color, size, glow, stat colors |
+| Look     | look (Training logbook / Stadium scoreboard), accent color, size, motion, stat colors |
 | API Keys | your Anthropic and Hevy keys (checked, then stored encrypted) |
 | Rules    | switch stat decay on/off, a summary of your stats and XP rules, open/reload `rules.json` |
 | General  | your character name, open the data folder |

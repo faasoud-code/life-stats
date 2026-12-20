@@ -1,5 +1,4 @@
-// Settings: Look (style, accent, effects, size) and General (character name, data folder).
-// API keys get their own section in a later stage.
+// Settings: Look (style, accent, motion, size), API keys, Rules and General (name, data folder).
 import { useEffect, useRef, useState } from 'react'
 import type { AppSettings } from '@shared/api'
 import { DEFAULT_LOOK, PRESET_IDS, type LookSettings } from '@shared/look'
@@ -9,9 +8,10 @@ import { KeysSection } from './KeysSection'
 import { RulesSection } from './RulesSection'
 
 type Section = 'look' | 'keys' | 'rules' | 'general'
+
 const SECTIONS: { id: Section; label: string }[] = [
   { id: 'look', label: 'Look' },
-  { id: 'keys', label: 'API Keys' },
+  { id: 'keys', label: 'API keys' },
   { id: 'rules', label: 'Rules' },
   { id: 'general', label: 'General' }
 ]
@@ -20,15 +20,17 @@ export type { Section as SettingsSection }
 
 export function SettingsScreen({ initialLook, onSaved, initialSection = 'look' }: { initialLook: LookSettings; onSaved: () => void; initialSection?: Section }) {
   const [section, setSection] = useState<Section>(initialSection)
+  useEffect(() => setSection(initialSection), [initialSection])
+
   return (
     <div className="settings-layout">
-      <div className="settings-nav">
+      <nav className="settings-nav" aria-label="Settings">
         {SECTIONS.map((s) => (
-          <button key={s.id} className={`tab ${section === s.id ? 'active' : ''}`} onClick={() => setSection(s.id)}>
+          <button key={s.id} aria-current={section === s.id} className={`side-tab ${section === s.id ? 'active' : ''}`} onClick={() => setSection(s.id)}>
             {s.label}
           </button>
         ))}
-      </div>
+      </nav>
       {section === 'look' && <LookSection initialLook={initialLook} />}
       {section === 'keys' && <KeysSection />}
       {section === 'rules' && <RulesSection onSaved={onSaved} />}
@@ -60,57 +62,87 @@ function LookSection({ initialLook }: { initialLook: LookSettings }) {
   const presetAccent = PRESETS[look.preset].vars['--accent']
 
   return (
-    <Panel title="Look" className="settings-panel">
-      <h3 className="field-label">Style</h3>
-      <div className="preset-grid">
-        {PRESET_IDS.map((id) => (
-          <button key={id} className={`preset-card ${look.preset === id ? 'active' : ''}`} onClick={() => set({ preset: id, accent: null })}>
-            <span
-              className="preset-swatch"
-              style={{
-                background: PRESETS[id].vars['--panel'],
-                borderColor: PRESETS[id].vars['--border'],
-                color: PRESETS[id].vars['--accent'],
-                fontFamily: PRESETS[id].vars['--title-font']
-              }}
+    <Panel title="Pick a look" className="sheet settings-panel">
+      <div className="preset-grid" role="radiogroup" aria-label="Look">
+        {PRESET_IDS.map((id) => {
+          const p = PRESETS[id]
+          const v = p.vars
+          return (
+            <button
+              key={id}
+              role="radio"
+              aria-checked={look.preset === id}
+              className={`preset-card ${look.preset === id ? 'active' : ''}`}
+              onClick={() => set({ preset: id, accent: null })}
             >
-              LV 12
-            </span>
-            <span className="preset-name">{PRESETS[id].label}</span>
-            <span className="preset-desc">{PRESETS[id].description}</span>
-          </button>
-        ))}
+              {/* A small piece of the real thing, drawn in that look's own colors and number font. */}
+              <span className={`preset-sample sample-${id}`} style={{ background: v['--surface'], color: v['--ink'], borderColor: v['--rule'] }} aria-hidden>
+                <span className="ps-num" style={{ fontFamily: v['--num-font'] }}>
+                  14
+                </span>
+                <span className="ps-lines">
+                  {p.statPalette.slice(0, 4).map((c, i) => (
+                    <span key={c} className="ps-line" style={{ background: c, width: `${[70, 45, 85, 30][i]}%` }} />
+                  ))}
+                </span>
+              </span>
+              <span className="preset-name">{p.label}</span>
+              <span className="preset-desc">{p.description}</span>
+            </button>
+          )
+        })}
       </div>
 
-      <label className="field">
-        <span className="field-label">Accent color</span>
-        <input type="color" value={look.accent ?? presetAccent} onChange={(e) => set({ accent: e.target.value })} />
-        {look.accent && (
-          <button className="link-btn" onClick={() => set({ accent: null })}>
-            use the style's color
-          </button>
-        )}
-      </label>
+      <div className="field-grid">
+        <span className="field-label">Accent</span>
+        <div className="field-control">
+          <input type="color" value={look.accent ?? presetAccent} onChange={(e) => set({ accent: e.target.value })} aria-label="Accent color" />
+          <span className="faint small">Marks progress: level-ups, titles, the tab you're on.</span>
+          {look.accent && (
+            <button className="text-btn" onClick={() => set({ accent: null })}>
+              Use the look's own
+            </button>
+          )}
+        </div>
 
-      <label className="field">
         <span className="field-label">Size</span>
-        <input type="range" min={0.8} max={1.4} step={0.05} value={look.scale} onChange={(e) => set({ scale: Number(e.target.value) })} />
-        <span className="muted">{Math.round(look.scale * 100)}%</span>
-      </label>
+        <div className="field-control">
+          <input
+            type="range"
+            min={0.8}
+            max={1.4}
+            step={0.05}
+            value={look.scale}
+            onChange={(e) => set({ scale: Number(e.target.value) })}
+            aria-label="Size"
+          />
+          <span className="num small">{Math.round(look.scale * 100)}%</span>
+        </div>
 
-      <label className="field checkbox">
-        <input type="checkbox" checked={look.effects} onChange={(e) => set({ effects: e.target.checked })} />
-        <span>Glow and animations</span>
-      </label>
+        <span className="field-label">Motion</span>
+        <label className="field-control check">
+          <input type="checkbox" checked={look.motion} onChange={(e) => set({ motion: e.target.checked })} />
+          <span>
+            Pencil fills, flipping digits, the level-up moment
+            <span className="faint small block">Always off when your system asks for reduced motion.</span>
+          </span>
+        </label>
 
-      <label className="field checkbox">
-        <input type="checkbox" checked={look.statColors} onChange={(e) => set({ statColors: e.target.checked })} />
-        <span>Give every stat its own bar color</span>
-      </label>
+        <span className="field-label">Stat colors</span>
+        <label className="field-control check">
+          <input type="checkbox" checked={look.statColors} onChange={(e) => set({ statColors: e.target.checked })} />
+          <span>
+            Give every stat its own color
+            <span className="faint small block">Off: every bar in plain ink.</span>
+          </span>
+        </label>
+      </div>
 
-      <button className="btn" onClick={() => setLook({ ...DEFAULT_LOOK })}>
-        Reset look
-      </button>
+      <div className="panel-actions">
+        <button className="text-btn" onClick={() => setLook({ ...DEFAULT_LOOK })}>
+          Back to the default look
+        </button>
+      </div>
     </Panel>
   )
 }
@@ -127,31 +159,43 @@ function GeneralSection({ onSaved }: { onSaved: () => void }) {
     })
   }, [])
 
+  const dirty = !!settings && name !== settings.characterName
   const save = async () => {
     setSettings(await window.life.settingsSave({ characterName: name }))
     onSaved()
   }
 
   return (
-    <Panel title="General" className="settings-panel">
-      <label className="field">
-        <span className="field-label">Character name</span>
-        <input className="text-input" value={name} maxLength={40} onChange={(e) => setName(e.target.value)} />
-        <button className="btn" disabled={!settings || name === settings.characterName} onClick={save}>
-          Save
-        </button>
-      </label>
+    <Panel title="Name and data" className="sheet settings-panel">
+      <div className="field-grid">
+        <label className="field-label" htmlFor="char-name">
+          Name on the sheet
+        </label>
+        <div className="field-control">
+          <input
+            id="char-name"
+            className="text-input"
+            value={name}
+            maxLength={40}
+            onChange={(e) => setName(e.target.value)}
+            onKeyDown={(e) => e.key === 'Enter' && dirty && save()}
+          />
+          <button className="btn" disabled={!dirty} onClick={save}>
+            Save
+          </button>
+        </div>
 
-      <div className="field">
         <span className="field-label">Your data</span>
-        <button className="btn" onClick={async () => setDataDir(await window.life.openDataFolder())}>
-          Open data folder
-        </button>
-        {dataDir && <span className="muted">{dataDir}</span>}
+        <div className="field-control">
+          <button className="btn" onClick={async () => setDataDir(await window.life.openDataFolder())}>
+            Open the data folder
+          </button>
+          {dataDir && <code className="small">{dataDir}</code>}
+        </div>
       </div>
-      <p className="muted small">
-        Everything personal (stats database, uploads, settings, encrypted API keys) is stored in the <code>life-stats-data</code>{' '}
-        folder in your home folder. Edit <code>rules.json</code> there to change the stat list and XP rules.
+      <p className="faint small">
+        Everything personal lives in <code>life-stats-data</code> in your home folder: the stats database, uploaded files, these
+        settings and your encrypted API keys. None of it is in the app's code folder or on GitHub.
       </p>
     </Panel>
   )

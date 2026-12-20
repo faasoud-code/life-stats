@@ -10,6 +10,7 @@ import { LogScreen } from './log/LogScreen'
 import { DraftReview } from './review/DraftReview'
 import { HevyReview } from './review/HevyReview'
 import { ReportPopup } from './review/ReportPopup'
+import { Bar } from './components/Bar'
 import { errorText } from './lib/errors'
 import { SettingsScreen, type SettingsSection } from './settings/SettingsScreen'
 import { StatsWindow } from './status/StatsWindow'
@@ -55,7 +56,7 @@ export function App({ initialLook }: { initialLook: LookSettings }) {
         setRules(r)
         setError(null)
       })
-      .catch((e: Error) => setError(e.message))
+      .catch((e: Error) => setError(errorText(e)))
   }, [])
 
   /** Every input ends here: check the drafts against the rules, then ask you to confirm. */
@@ -87,7 +88,7 @@ export function App({ initialLook }: { initialLook: LookSettings }) {
       setNotice(null)
       try {
         const a = await window.life.analyzeFiles(paths)
-        const msgs = [...a.errors, ...(a.drafts.length ? [] : [a.comment || 'Nothing in these files earns XP.'])]
+        const msgs = [...a.errors, ...(a.drafts.length ? [] : [a.comment || "Claude read it but didn't find anything that earns XP."])]
         if (msgs.length) setNotice(msgs.join('\n'))
         if (a.drafts.length) await startReview(a.drafts, a.drafts.length > 1 ? `From your files (${a.drafts.length} entries)` : 'From your file')
       } catch (e) {
@@ -114,6 +115,11 @@ export function App({ initialLook }: { initialLook: LookSettings }) {
   }, [])
 
   const pickFiles = async () => analyzeFiles(await window.life.pickFiles())
+
+  const openKeys = () => {
+    setSettingsSection('keys')
+    setTab('settings')
+  }
 
   const onDrop = (e: React.DragEvent) => {
     e.preventDefault()
@@ -154,31 +160,53 @@ export function App({ initialLook }: { initialLook: LookSettings }) {
       onDrop={onDrop}
     >
       <nav className="tabbar">
-        <div className="brand">LIFE STATS</div>
-        {TABS.map((t) => (
-          <button key={t.id} className={`tab ${tab === t.id ? 'active' : ''}`} onClick={() => setTab(t.id)}>
-            {t.label}
-          </button>
-        ))}
+        <div className="brand">Life Stats</div>
+        <div className="tabs" role="tablist">
+          {TABS.map((t) => (
+            <button key={t.id} role="tab" aria-selected={tab === t.id} className={`tab ${tab === t.id ? 'active' : ''}`} onClick={() => setTab(t.id)}>
+              {t.label}
+            </button>
+          ))}
+        </div>
         <div className="spacer" />
-        {character?.demo && <span className="demo-badge" title="Example data in a throw-away database">DEMO DATA</span>}
+        {character?.demo && (
+          <span className="demo-badge" title="Made-up example data in a throw-away database. Nothing you do here is saved.">
+            Example data
+          </span>
+        )}
       </nav>
       <main className="screen">
         {error && (
-          <div className="error-box" onClick={() => setError(null)}>
-            {error}
+          <div className="note error page-note" role="alert">
+            <span>{character ? error : `Couldn't open your stats. ${error}`}</span>
+            <button className="text-btn" onClick={reload}>
+              Try again
+            </button>
+            <button className="text-btn dismiss" onClick={() => setError(null)}>
+              Dismiss
+            </button>
           </div>
         )}
         {notice && (
-          <div className="notice-box" onClick={() => setNotice(null)} title="Click to close">
-            {notice}
+          <div className="note info page-note" role="status">
+            <span className="pre">{notice}</span>
+            <button className="text-btn dismiss" onClick={() => setNotice(null)}>
+              Dismiss
+            </button>
           </div>
         )}
+        {!character && !error && (tab === 'status' || tab === 'history') && <div className="loading">Opening your sheet…</div>}
         {tab === 'status' && character && (
-          <StatsWindow character={character} onProposal={(a) => startReview(a.drafts, "Claude's proposal")} onUpload={pickFiles} onHevy={syncHevy} />
+          <StatsWindow
+            character={character}
+            onProposal={(a) => startReview(a.drafts, 'Check before saving')}
+            onUpload={pickFiles}
+            onHevy={syncHevy}
+            onOpenKeys={openKeys}
+          />
         )}
         {tab === 'history' && character && <HistoryScreen character={character} />}
-        {tab === 'log' && rules && <LogScreen rules={rules} onReport={showReport} onReview={(d) => startReview(d, 'Add by hand')} />}
+        {tab === 'log' && rules && <LogScreen rules={rules} onReport={showReport} onReview={(d) => startReview(d, 'Write an entry by hand')} />}
         {tab === 'settings' && <SettingsScreen initialLook={initialLook} onSaved={reload} initialSection={settingsSection} />}
       </main>
       {review && rules && (
@@ -186,26 +214,37 @@ export function App({ initialLook }: { initialLook: LookSettings }) {
       )}
       {hevy && rules && <HevyReview result={hevy} rules={rules} busy={saving} onConfirm={confirm} onCancel={() => setHevy(null)} />}
       {hevyProgress && (
-        <div className="drop-overlay">
-          <div className="drop-box">
-            <div className="quest-busy">Syncing Hevy…</div>
-            <div className="muted">
-              {hevyProgress === 'starting' ? 'Connecting' : `Page ${hevyProgress.page} of ${Math.max(hevyProgress.page, hevyProgress.pageCount)} (10 workouts per page)`}
-            </div>
+        <div className="overlay">
+          <div className="overlay-box" role="status">
+            <div className="overlay-title">Pulling workouts from Hevy</div>
+            {hevyProgress === 'starting' ? (
+              <div className="overlay-sub">Knocking on Hevy's door…</div>
+            ) : (
+              <>
+                <Bar progress={hevyProgress.page / Math.max(hevyProgress.page, hevyProgress.pageCount, 1)} variant="thin" />
+                <div className="overlay-sub">
+                  Page {hevyProgress.page} of {Math.max(hevyProgress.page, hevyProgress.pageCount)}, ten workouts a page
+                </div>
+              </>
+            )}
           </div>
         </div>
       )}
       {report && <ReportPopup report={report} onClose={() => setReport(null)} />}
       {(dragging || reading) && (
-        <div className="drop-overlay">
-          <div className="drop-box">
+        <div className={`overlay ${dragging && !reading ? 'dropzone' : ''}`}>
+          <div className="overlay-box" role="status">
             {reading ? (
               <>
-                <div className="quest-busy">Claude is reading…</div>
-                <div className="muted">{reading.join(', ')}</div>
+                <div className="overlay-title">Claude is reading {reading.length === 1 ? 'your file' : `${reading.length} files`}</div>
+                <div className="overlay-sub">{reading.join(', ')}</div>
+                <div className="overlay-sub">Usually a few seconds, longer for a big PDF.</div>
               </>
             ) : (
-              <>Drop PDFs, images, CSV or text files to log them</>
+              <>
+                <div className="overlay-title">Drop it here</div>
+                <div className="overlay-sub">PDFs, photos, CSV or text files. You'll check what Claude finds before anything is saved.</div>
+              </>
             )}
           </div>
         </div>

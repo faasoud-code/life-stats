@@ -1,15 +1,10 @@
 // The window's starting point.
-import '@fontsource-variable/inter'
-import '@fontsource/orbitron/500.css'
-import '@fontsource/orbitron/700.css'
-import '@fontsource/orbitron/900.css'
-import '@fontsource/rajdhani/500.css'
-import '@fontsource/rajdhani/600.css'
-import '@fontsource/rajdhani/700.css'
-import '@fontsource/cinzel/600.css'
-import '@fontsource/cinzel/700.css'
-import '@fontsource/press-start-2p'
-import '@fontsource/vt323'
+// Fonts are bundled (no network): Recursive + Atkinson Hyperlegible Next for the logbook,
+// Big Shoulders Display + Sofia Sans for the scoreboard. Recursive's full.css has the casual/mono axes.
+import '@fontsource-variable/recursive/full.css'
+import '@fontsource-variable/atkinson-hyperlegible-next'
+import '@fontsource-variable/big-shoulders-display'
+import '@fontsource-variable/sofia-sans'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { DEFAULT_LOOK, type LookSettings } from '@shared/look'

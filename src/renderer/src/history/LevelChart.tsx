@@ -4,6 +4,7 @@
 import { useEffect, useRef, useState } from 'react'
 import type { HistoryPoint } from '@shared/history'
 import { daysBetween } from '@shared/history'
+import { shortDate } from '../lib/day'
 
 interface Props {
   points: HistoryPoint[]
@@ -82,10 +83,10 @@ export function LevelChart({ points, color, from, to, yMax, height, hoverDay, on
         {xLabels && (
           <>
             <text x={PAD.left} y={height - 4} className="axis">
-              {from}
+              {shortDate(from)}
             </text>
             <text x={width - PAD.right} y={height - 4} className="axis" textAnchor="end">
-              {to}
+              {shortDate(to)}
             </text>
           </>
         )}

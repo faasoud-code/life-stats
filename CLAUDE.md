@@ -44,16 +44,26 @@ keep files small and well named, comment the "why".
 - Every input becomes a `Draft` → `App.startReview()` (previewDraft) → `review/DraftReview.tsx` (edit/confirm)
   → `commitDrafts` → `review/ReportPopup.tsx` ("what changed"). `log/LogScreen.tsx` = history + undo/redo.
 - `history/` = HistoryScreen (range filter, character chart, small multiples on one shared scale, synced hover,
-  table view, level-up feed) + LevelChart (plain SVG step line, no chart library). Default stat colors are the
-  dataviz reference dark palette (validated on all three preset surfaces); colors go via `style`, not SVG attrs.
-- `src/renderer/src/` - `theme/presets.ts` is THE place for colors/fonts (3 presets as CSS variables:
-  hud, fantasy, pixel); components use only `var(--...)`. `status/` (Stats Window + QuestInput), `settings/`
-  (Look, KeysSection, RulesSection: decay switch edits ONLY `decay.enabled` in rules.json and refuses to touch
+  table view, level-up feed) + LevelChart (plain SVG step line, no chart library). Colors go via `style`, not SVG
+  attrs. rules.json default stat colors = the dark reference palette; the logbook uses the light one.
+- `src/renderer/src/` - `theme/presets.ts` is THE place for colors/fonts: 2 presets built from a real object,
+  `logbook` (ruled paper, red margin, pencil hatching, highlighter; Recursive + Atkinson Hyperlegible Next) and
+  `scoreboard` (split-flap digits, bulbs, amber; Big Shoulders Display + Sofia Sans). Components use only
+  `var(--...)` (variable list at the top of presets.ts). `themeColor(id, color)` swaps default stat colors for the
+  preset's validated palette (custom rules.json colors win) - use it wherever a stat color is drawn.
+  `look.ts` maps old presets (hud/pixel → scoreboard, fantasy → logbook; `effects` → `motion`).
+  Design rules: one `.panel-sheet` (the object) per screen, everything else `Panel variant="quiet"`; headings in
+  sentence case (uppercase only for short scoreboard labels); stat colors only on marks (bars, swatches), text
+  stays in ink (AA on paper); `components/Digits.tsx` animates only digits that changed; all animations in
+  global.css describe only the "from" state so motion off = everything in place (`[data-motion='off']` +
+  prefers-reduced-motion). Every screen has written empty / loading / error states.
+  Folders: `status/` (Stats Window + QuestInput), `settings/` (Look, KeysSection, RulesSection: decay switch edits ONLY `decay.enabled` in rules.json and refuses to touch
   invalid JSON), `components/`.
 - Distribution: `electron-builder.yml` (AppImage + NSIS, like milky-vault). `checks.yml` / `release.yml` copied
   from milky-vault (tag `v*` → both installers → one `gh release create`). `npm run dist` builds the AppImage
   locally; the packaged app honours the same LIFE_* env vars (verified with the screenshot helper).
-  Fonts are bundled via @fontsource (no network).
+  Fonts are bundled via @fontsource (no network). Screenshot runs use their own Electron profile
+  (`$TMP/life-stats-screenshot-profile`), so they work while the installed app is open.
 - `tests/` - vitest unit tests for pure logic.
 
 ## Rules
@@ -80,3 +90,4 @@ keep files small and well named, comment the "why".
 5. Hevy sync (dedupe by workout id, bulk history import)  ← done (not yet tested with a real key)
 6. history: charts per stat + level-up feed  ← done
 7. Settings (API keys encrypted via safeStorage in ~/life-stats-data/secrets) + first release  ← done
+8. Redesign: two looks built from real objects (logbook, scoreboard), no AI-default fonts/glows/KPI row  ← done

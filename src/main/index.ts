@@ -22,6 +22,10 @@ const isDemo = process.argv.includes('--demo') || process.env.LIFE_DEMO === '1'
 // Electron's own cache files go in the normal app-data place (~/.config/life-stats on Linux),
 // the same for the dev and the installed app. Your actual data is in ~/life-stats-data.
 app.setPath('userData', join(app.getPath('appData'), 'life-stats'))
+// Screenshot runs get their own Electron profile, so they work while your real app is open
+// (the single-instance lock is per profile). Your data folder is chosen separately (config.ts).
+// One fixed folder, reused by every screenshot run (they run one after another).
+if (process.env.LIFE_SCREENSHOT) app.setPath('userData', join(app.getPath('temp'), 'life-stats-screenshot-profile'))
 
 chooseKeychain() // must happen before the app is ready
 

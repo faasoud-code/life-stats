@@ -9,14 +9,14 @@ const KEYS: { name: KeyName; label: string; help: string; url: string; placehold
   {
     name: 'anthropic',
     label: 'Anthropic (Claude)',
-    help: 'Needed for typed messages and document uploads. Create one at console.anthropic.com → API Keys. You pay per use (usually well under a cent per message).',
+    help: 'Lets Claude read what you type and the files you add. Make one at console.anthropic.com → API Keys. You pay per use; one message usually costs well under a cent.',
     url: 'https://console.anthropic.com/settings/keys',
     placeholder: 'sk-ant-…'
   },
   {
     name: 'hevy',
     label: 'Hevy',
-    help: 'Optional, for syncing workouts. API keys come with Hevy Pro: log in at developers.hevy.com → "API key & webhooks" and generate or copy your key.',
+    help: 'Optional. Pulls your workouts in. Keys come with Hevy Pro: log in at developers.hevy.com → "API key & webhooks" and copy yours.',
     url: 'https://developers.hevy.com/api-key',
     placeholder: 'xxxxxxxx-xxxx-…'
   }
@@ -30,19 +30,22 @@ export function KeysSection() {
   }, [])
 
   return (
-    <Panel title="API Keys" className="settings-panel">
+    <Panel title="Keys for Claude and Hevy" className="sheet settings-panel">
+      {!info && <div className="loading">Checking your keychain…</div>}
       {info && !info.keychain && (
-        <div className="error-box">
-          No secure keychain was found (GNOME Keyring / KWallet on Linux), so keys can't be saved safely. Install or unlock
-          your keyring and restart the app.
+        <div className="note error" role="alert">
+          <span>
+            There's no secure keychain to lock keys away in (GNOME Keyring or KWallet on Linux), so the app won't save any. Install or
+            unlock your keyring, then restart Life Stats.
+          </span>
         </div>
       )}
       {KEYS.map((k) => (
         <KeyRow key={k.name} def={k} status={info?.[k.name]} onChange={setInfo} />
       ))}
-      <p className="muted small">
-        Keys are encrypted with your system keychain and stored in <code>life-stats-data/secrets</code>. They never go into the
-        code folder or Git.
+      <p className="faint small">
+        Each key is checked with its service first, then encrypted with your system keychain and stored in{' '}
+        <code>life-stats-data/secrets</code>. This window never sees a saved key again, only its last four characters.
       </p>
     </Panel>
   )
@@ -67,7 +70,7 @@ function KeyRow({
     try {
       onChange(await window.life.keySave(def.name, value))
       setValue('')
-      setMsg({ ok: true, text: 'Checked and saved.' })
+      setMsg({ ok: true, text: 'Works. Saved and locked away.' })
     } catch (e) {
       setMsg({ ok: false, text: errorText(e) })
     } finally {
@@ -79,10 +82,10 @@ function KeyRow({
     <div className="key-row">
       <div className="field">
         <span className="field-label">{def.label}</span>
-        {status?.saved ? <span className="key-saved">Saved {status.hint}</span> : <span className="muted">not set</span>}
+        {status?.saved ? <span className="key-state saved">Saved, ends in {status.hint?.replace(/^[^A-Za-z0-9]+/, '')}</span> : <span className="key-state">Not set</span>}
         {status?.saved && (
-          <button className="link-btn" onClick={async () => onChange(await window.life.keyRemove(def.name))}>
-            remove
+          <button className="text-btn" onClick={async () => onChange(await window.life.keyRemove(def.name))}>
+            Remove
           </button>
         )}
       </div>
@@ -92,6 +95,7 @@ function KeyRow({
           type="password"
           autoComplete="off"
           placeholder={status?.saved ? 'Paste a new key to replace it' : def.placeholder}
+          aria-label={`${def.label} key`}
           value={value}
           onChange={(e) => setValue(e.target.value)}
           onKeyDown={(e) => e.key === 'Enter' && value && save()}
@@ -100,11 +104,15 @@ function KeyRow({
           {busy ? 'Checking…' : 'Save'}
         </button>
       </div>
-      {msg && <div className={`quest-note ${msg.ok ? '' : 'error'}`}>{msg.text}</div>}
-      <p className="muted small">
+      {msg && (
+        <div className={`note ${msg.ok ? 'ok' : 'error'}`} role={msg.ok ? 'status' : 'alert'}>
+          <span>{msg.text}</span>
+        </div>
+      )}
+      <p className="faint small">
         {def.help}{' '}
         <a href={def.url} target="_blank" rel="noreferrer">
-          Open
+          Get a key
         </a>
       </p>
     </div>
